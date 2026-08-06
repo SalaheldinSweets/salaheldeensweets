@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>📄 فواتير المبيعات - مدير حسابات صلاح الدين</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh}
+.app-container{max-width:480px;margin:0 auto;background:#f8fafc;min-height:100vh;box-shadow:0 0 50px rgba(0,0,0,0.2)}
+.btn-press:active{transform:scale(0.95);transition:transform 0.1s}
+.hide-scrollbar::-webkit-scrollbar{display:none}
+.hide-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+.fade-in{animation:fadeIn 0.4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:flex-end;z-index:50}
+.modal.active{display:flex}
+.modal-content{background:white;border-radius:1.5rem 1.5rem 0 0;width:100%;max-width:480px;margin:0 auto;padding:1.5rem;max-height:90vh;overflow-y:auto;transform:translateY(100%);transition:transform 0.3s ease}
+.modal.active .modal-content{transform:translateY(0)}
+.fab{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);color:white;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 20px rgba(102,126,234,0.4);cursor:pointer;z-index:40;transition:transform 0.2s;border:none}
+.fab:active{transform:translateX(-50%) scale(0.9)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-150px);padding:14px 24px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.2);z-index:100;transition:transform 0.3s ease;font-weight:600;text-align:center;min-width:280px;font-size:0.9rem}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast-success{background:#10b981;color:white}
+.toast-error{background:#ef4444;color:white}
+.toast-info{background:#3b82f6;color:white}
+.product-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.product-row:last-child{border-bottom:none}
+.weight-input{width:80px;text-align:center;border:2px solid #e2e8f0;border-radius:10px;padding:6px 4px;font-weight:700;font-size:1rem}
+.weight-input:focus{border-color:#667eea;outline:none}
+.invoice-card{background:white;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid #e2e8f0;transition:all 0.2s;cursor:pointer}
+.invoice-card:active{transform:scale(0.99)}
+.invoice-card.paid{border-left:4px solid #10b981}
+.invoice-card.partial{border-left:4px solid #f59e0b}
+.invoice-card.unpaid{border-left:4px solid #ef4444}
+.customer-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s}
+.customer-badge:hover{transform:scale(1.05)}
+.customer-badge.owes{background:#fee2e2;color:#dc2626}
+.tab-btn{padding:8px 16px;border-radius:12px;font-size:0.85rem;font-weight:700;transition:all 0.2s;border:2px solid transparent;white-space:nowrap;cursor:pointer}
+.tab-btn.active{background:#1e293b;color:white}
+.tab-btn:not(.active){background:#f1f5f9;color:#64748b}
+.total-box{background:linear-gradient(135deg,#1e293b,#334155);color:white;border-radius:16px;padding:16px;text-align:center}
+.price-tag{background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:8px;font-size:0.75rem;font-weight:700;white-space:nowrap}
+.delete-btn{background:#fee2e2;color:#dc2626;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;border:none}
+.delete-btn:active{transform:scale(0.9)}
+.pay-btn,.pay-method-btn,.debt-pay-btn{cursor:pointer;border:2px solid #e2e8f0;border-radius:0.75rem;padding:0.75rem;text-align:center;transition:all 0.2s;background:white}
+.search-input{width:100%;border:2px solid #e2e8f0;border-radius:12px;padding:10px 14px;font-size:0.95rem;transition:all 0.2s}
+.search-input:focus{border-color:#667eea;outline:none}
+.share-btn{background:#25d366;color:white;border-radius:10px;padding:8px 16px;font-weight:700;font-size:0.85rem;border:none;cursor:pointer;transition:all 0.2s}
+.share-btn:active{transform:scale(0.95)}
+.unit-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.unit-chip{background:#f1f5f9;color:#475569;padding:4px 10px;border-radius:20px;font-size:0.75rem;font-weight:600}
+.customer-select-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:8px;cursor:pointer;transition:all 0.2s}
+.customer-select-row:hover{background:#f1f5f9}
+.customer-select-row.selected{background:#ecfdf5;border-color:#10b981}
+</style>
+</head>
+<body>
+<div id="toast" class="toast toast-success">تمت العملية بنجاح</div>
+<div class="app-container" id="app">
+<header class="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-4 shadow-lg sticky top-0 z-30">
+<div class="flex justify-between items-center">
+<button onclick="toggleSidebar()" class="btn-press p-2 rounded-lg hover:bg-slate-700 transition"><span class="text-2xl">☰</span></button>
+<h1 class="text-lg font-bold">📄 فواتير المبيعات</h1>
+<button onclick="logout()" class="p-2 rounded-lg hover:bg-slate-700 transition text-sm">خروج</button>
+</div>
+</header>
+<div id="sidebar" class="fixed inset-0 bg-black/50 hidden z-50" onclick="toggleSidebar()">
+<div class="absolute right-0 top-0 h-full w-72 bg-white shadow-2xl transform transition-transform translate-x-full" id="sidebarContent" onclick="event.stopPropagation()">
+<div class="p-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
+<div class="flex justify-between items-center">
+<h2 class="font-bold text-lg">القائمة</h2>
+<button onclick="toggleSidebar()" class="text-2xl">&times;</button>
+</div>
+</div>
+<div class="p-4 space-y-2">
+<a href="index.html" class="w-full text-right p-3 rounded-xl hover:bg-emerald-50 text-emerald-700 flex items-center gap-3"><span>🏠</span><span>الرئيسية</span></a>
+<a href="debts.html" class="w-full text-right p-3 rounded-xl hover:bg-amber-50 flex items-center gap-3 text-amber-700"><span>📝</span><span>الديون</span></a>
+<a href="external.html" class="w-full text-right p-3 rounded-xl hover:bg-orange-50 flex items-center gap-3 text-orange-700"><span>🏦</span><span>الصندوق الجانبي</span></a>
+<a href="reports.html" class="w-full text-right p-3 rounded-xl hover:bg-blue-50 flex items-center gap-3 text-blue-700"><span>📊</span><span>التقارير</span></a>
+<a href="invoices.html" class="w-full text-right p-3 rounded-xl bg-blue-50 text-blue-700 font-semibold flex items-center gap-3"><span>📄</span><span>فواتير المبيعات</span></a>
+<a href="records.html" class="w-full text-right p-3 rounded-xl hover:bg-amber-50 flex items-center gap-3 text-amber-700"><span>📚</span><span>السجلات</span></a>
+<a href="shift.html" class="w-full text-right p-3 rounded-xl hover:bg-purple-50 flex items-center gap-3 text-purple-700"><span>🧮</span><span>تصفية الوردية</span></a>
+<a href="control.html" class="w-full text-right p-3 rounded-xl hover:bg-purple-50 flex items-center gap-3 text-purple-700"><span>⚙️</span><span>التحكم</span></a>
+</div>
+</div>
+</div>
+
+<main class="p-4 space-y-4 pb-28" id="mainContent">
+
+<!-- البحث -->
+<div class="bg-white rounded-2xl p-3 shadow-sm">
+<div class="flex items-center gap-2">
+<span class="text-slate-400">🔍</span>
+<input type="text" id="searchInput" class="search-input flex-1" placeholder="بحث بالزبون، رقم الفاتورة، أو المنتج..." oninput="handleSearch()">
+</div>
+</div>
+
+<!-- الزبائن والديون -->
+<div class="bg-white rounded-2xl p-4 shadow-sm">
+<div class="flex justify-between items-center mb-3">
+<h3 class="font-bold text-slate-700">👥 الزبائن والمبالغ المستحقة</h3>
+<span class="text-xs text-slate-400" id="customerCount">0 زبون</span>
+</div>
+<div id="customersList" class="flex flex-wrap gap-2">
+<div class="text-center text-slate-400 py-4 w-full text-sm">جاري التحميل...</div>
+</div>
+</div>
+
+<!-- فلترة -->
+<div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+<button onclick="setTab('all')" class="tab-btn active" data-tab="all">الكل</button>
+<button onclick="setTab('unpaid')" class="tab-btn" data-tab="unpaid">🔴 غير مدفوعة</button>
+<button onclick="setTab('partial')" class="tab-btn" data-tab="partial">🟡 جزئية</button>
+<button onclick="setTab('paid')" class="tab-btn" data-tab="paid">🟢 مدفوعة</button>
+</div>
+
+<!-- الإجماليات -->
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-red-50 rounded-xl p-3 text-center border border-red-100">
+<div class="text-xl font-bold text-red-600" id="unpaidTotal">0</div>
+<div class="text-xs text-red-500 font-semibold">غير مدفوع</div>
+</div>
+<div class="bg-amber-50 rounded-xl p-3 text-center border border-amber-100">
+<div class="text-xl font-bold text-amber-600" id="partialTotal">0</div>
+<div class="text-xs text-amber-500 font-semibold">متبقي</div>
+</div>
+<div class="bg-emerald-50 rounded-xl p-3 text-center border border-emerald-100">
+<div class="text-xl font-bold text-emerald-600" id="paidTotal">0</div>
+<div class="text-xs text-emerald-500 font-semibold">تم تحصيله</div>
+</div>
+</div>
+
+<!-- قائمة الفواتير -->
+<div id="invoicesList" class="space-y-3">
+<div class="text-center text-slate-400 py-12">
+<div class="text-5xl mb-4">📄</div>
+<div class="text-lg font-semibold">جاري التحميل...</div>
+</div>
+</div>
+</main>
+
+<button class="fab btn-press" onclick="openInvoiceModal()">+</button>
+
+<nav class="bg-white border-t border-slate-200 p-2 sticky bottom-0 z-30">
+<div class="flex justify-around items-center">
+                  <a href="index.html" class="w-full text-right p-3 rounded-xl bg-emerald-50 text-emerald-700 font-semibold flex items-center gap-3">
+                        <span>🏠</span>
+                        <span>الرئيسية</span>
+                    </a>
+                    <a href="debts.html" class="w-full text-right p-3 rounded-xl hover:bg-amber-50 flex items-center gap-3 text-amber-700">
+                        <span>📝</span>
+                        <span>الديون</span>
+                    </a>
+                    <a href="external.html" class="w-full text-right p-3 rounded-xl hover:bg-orange-50 flex items-center gap-3 text-orange-700">
+                        <span>🏦</span>
+                        <span>الصندوق الجانبي</span>
+                    </a>
+                    <a href="reports.html" class="w-full text-right p-3 rounded-xl hover:bg-blue-50 flex items-center gap-3 text-blue-700">
+                        <span>📊</span>
+                        <span>التقارير</span>
+                    </a>
+
+
+</div>
+</nav>
+</div>
+
+<!-- مودال إنشاء فاتورة -->
+<div id="invoiceModal" class="modal" onclick="closeModal('invoice')">
+<div class="modal-content" onclick="event.stopPropagation()">
+<div class="w-12 h-1 bg-slate-300 rounded-full mx-auto mb-6"></div>
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-xl font-bold text-slate-800">📄 فاتورة مبيعات جديدة</h2>
+<button onclick="closeModal('invoice')" class="text-slate-400 text-2xl">&times;</button>
+</div>
+<form id="invoiceForm" class="space-y-4" onsubmit="handleInvoiceSubmit(event); return false;">
+<div class="bg-slate-100 rounded-xl p-3 text-center">
+<div class="text-xs text-slate-500">رقم الفاتورة</div>
+<div class="text-2xl font-bold font-mono text-slate-800" id="invoiceNumberDisplay">G-000001</div>
+</div>
+
+<!-- اختيار الزبون -->
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">اسم الزبون *</label>
+<div id="customerSelectContainer" class="max-h-48 overflow-y-auto hide-scrollbar space-y-1">
+<!-- يتم تعبئتها ديناميكياً -->
+</div>
+<input type="hidden" id="invoiceCustomer" required>
+</div>
+
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">التاريخ</label>
+<input type="datetime-local" id="invoiceDate" class="w-full border-2 border-slate-200 rounded-xl p-3 text-right focus:border-blue-500 focus:outline-none" required>
+</div>
+
+<div>
+<label class="block text-sm text-slate-600 mb-2 font-semibold">المنتجات والكميات</label>
+<div class="bg-slate-50 rounded-xl p-3 space-y-2" id="productsContainer">
+<!-- يتم تعبئتها ديناميكياً -->
+</div>
+</div>
+
+<!-- إجمالي الكميات -->
+<div class="bg-blue-50 rounded-xl p-3 border border-blue-100">
+<div class="text-xs text-blue-600 font-semibold mb-1">ملخص الكميات</div>
+<div class="unit-summary" id="unitSummary">
+<span class="unit-chip">⚖️ الكيلو: 0</span>
+<span class="unit-chip">🍽️ الصحون: 0</span>
+<span class="unit-chip">📦 الحبات: 0</span>
+</div>
+</div>
+
+<div class="total-box">
+<div class="text-sm text-slate-300">المجموع الكلي</div>
+<div class="text-3xl font-bold" id="invoiceTotal">0 ج</div>
+</div>
+
+<div>
+<label class="block text-sm text-slate-600 mb-2 font-semibold">حالة الدفع</label>
+<div class="grid grid-cols-3 gap-2">
+<button type="button" class="pay-btn" style="border-color:#ef4444;background:#fef2f2" data-value="unpaid" onclick="selectPaymentStatus(this)"><div class="text-lg">🔴</div><div class="text-xs font-bold" style="color:#b91c1c">آجل</div></button>
+<button type="button" class="pay-btn" data-value="partial" onclick="selectPaymentStatus(this)"><div class="text-lg">🟡</div><div class="text-xs">جزئي</div></button>
+<button type="button" class="pay-btn" data-value="paid" onclick="selectPaymentStatus(this)"><div class="text-lg">🟢</div><div class="text-xs">كامل</div></button>
+</div>
+<input type="hidden" id="paymentStatus" value="unpaid">
+</div>
+
+<div id="paymentSection" class="hidden space-y-3">
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">طريقة الدفع</label>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" class="pay-method-btn" style="border-color:#10b981;background:#ecfdf5" data-value="كاش" onclick="selectPayMethod(this)"><span class="text-2xl">💵</span><div class="text-sm mt-1 font-bold" style="color:#047857">كاش</div></button>
+<button type="button" class="pay-method-btn" data-value="بنكك" onclick="selectPayMethod(this)"><span class="text-2xl">💳</span><div class="text-sm mt-1">بنكك</div></button>
+</div>
+<input type="hidden" id="payMethod" value="كاش">
+</div>
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">المبلغ المدفوع</label>
+<input type="text" id="paidAmount" class="w-full border-2 border-slate-200 rounded-xl p-3 text-lg text-center font-bold focus:border-blue-500 focus:outline-none" placeholder="0" oninput="formatNumberInput(this); calculateRemaining()">
+</div>
+<div class="bg-amber-50 rounded-xl p-3 text-center border border-amber-200">
+<div class="text-sm text-amber-700">المتبقي على الزبون</div>
+<div class="text-2xl font-bold text-amber-800" id="remainingAmount">0 ج</div>
+</div>
+</div>
+
+<button type="submit" id="invoiceSubmitBtn" class="w-full bg-blue-500 text-white rounded-xl p-4 font-bold text-lg btn-press shadow-lg hover:bg-blue-600 transition">💾 حفظ الفاتورة</button>
+</form>
+</div>
+</div>
+
+<!-- مودال تفاصيل الفاتورة -->
+<div id="detailModal" class="modal" onclick="closeModal('detail')">
+<div class="modal-content" onclick="event.stopPropagation()">
+<div class="w-12 h-1 bg-slate-300 rounded-full mx-auto mb-6"></div>
+<div id="detailContent"></div>
+</div>
+</div>
+
+<!-- مودال تسديد الدين -->
+<div id="payDebtModal" class="modal" onclick="closeModal('payDebt')">
+<div class="modal-content" onclick="event.stopPropagation()">
+<div class="w-12 h-1 bg-slate-300 rounded-full mx-auto mb-6"></div>
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-xl font-bold text-emerald-800">💵 تسديد مبلغ</h2>
+<button onclick="closeModal('payDebt')" class="text-slate-400 text-2xl">&times;</button>
+</div>
+<div class="bg-emerald-50 rounded-xl p-4 mb-4 text-center">
+<div class="text-sm text-emerald-600">المبلغ المستحق</div>
+<div class="text-3xl font-bold text-emerald-800" id="debtAmountDisplay">0 ج</div>
+<div class="text-sm text-emerald-500 mt-1" id="debtCustomerName">--</div>
+</div>
+<form id="payDebtForm" class="space-y-4" onsubmit="handlePayDebt(event); return false;">
+<input type="hidden" id="payDebtInvoiceId">
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">طريقة الدفع</label>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" class="debt-pay-btn" style="border-color:#10b981;background:#ecfdf5" data-value="كاش" onclick="selectDebtPayMethod(this)"><span class="text-2xl">💵</span><div class="text-sm mt-1 font-bold" style="color:#047857">كاش</div></button>
+<button type="button" class="debt-pay-btn" data-value="بنكك" onclick="selectDebtPayMethod(this)"><span class="text-2xl">💳</span><div class="text-sm mt-1">بنكك</div></button>
+</div>
+<input type="hidden" id="debtPayMethod" value="كاش">
+</div>
+<div>
+<label class="block text-sm text-slate-600 mb-1 font-semibold">المبلغ المسدد</label>
+<input type="text" id="debtPayAmount" class="w-full border-2 border-slate-200 rounded-xl p-3 text-lg text-center font-bold focus:border-emerald-500 focus:outline-none" placeholder="0" oninput="formatNumberInput(this)" required>
+</div>
+<button type="submit" class="w-full bg-emerald-500 text-white rounded-xl p-4 font-bold text-lg btn-press shadow-lg hover:bg-emerald-600 transition">✅ تأكيد التسديد</button>
+</form>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getDatabase, ref, set, push, onValue, update, get, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDXnCq-6YYU8QwVdOzN9d1EfyOTWzqWBvs",
+    authDomain: "salahsweetmanage.firebaseapp.com",
+    databaseURL: "https://salahsweetmanage-default-rtdb.firebaseio.com",
+    projectId: "salahsweetmanage",
+    storageBucket: "salahsweetmanage.firebasestorage.app",
+    messagingSenderId: "126049780562",
+    appId: "1:126049780562:web:147daa036e56273263308b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const database = getDatabase(app);
+
+// ========== المتغيرات العامة ==========
+let invoices = [];
+let customers = {};
+let productPrices = {};
+let currentTab = 'all';
+let currentInvoiceId = null;
+let currentUser = null;
+let balances = { cash: 0, bank: 0 };
+
+const DEFAULT_PRODUCTS = [
+    { name: 'بسبوسة', category: 'bakery', unit: 'كجم', defaultPrice: 150 },
+    { name: 'كنافة', category: 'bakery', unit: 'كجم', defaultPrice: 200 },
+    { name: 'صباعات', category: 'bakery', unit: 'كجم', defaultPrice: 120 },
+    { name: 'معجنات', category: 'bakery', unit: 'كجم', defaultPrice: 100 },
+    { name: 'بلح شام', category: 'bakery', unit: 'كجم', defaultPrice: 110 },
+    { name: 'بسكويت يانسون', category: 'biscuit', unit: 'صحن', defaultPrice: 350 },
+    { name: 'كونكا كاكاو', category: 'biscuit', unit: 'كجم', defaultPrice: 180 },
+    { name: 'كونكا قوية', category: 'biscuit', unit: 'كجم', defaultPrice: 160 },
+    { name: 'تستيف', category: 'biscuit', unit: 'كجم', defaultPrice: 140 },
+    { name: 'سمسمية', category: 'biscuit', unit: 'كجم', defaultPrice: 130 },
+    { name: 'حصانة باسطة', category: 'dessert', unit: 'صحن', defaultPrice: 450 },
+    { name: 'بسبوسة خاصة', category: 'dessert', unit: 'صحن', defaultPrice: 400 },
+    { name: 'كنافة ناعمة', category: 'dessert', unit: 'صحن', defaultPrice: 500 },
+];
+
+// ========== المصادقة ==========
+onAuthStateChanged(auth, (user) => {
+    if (!user) { window.location.href = 'login.html'; return; }
+    currentUser = user;
+    initApp();
+});
+
+window.logout = async function() {
+    try { await signOut(auth); window.location.href = 'login.html'; } catch (e) { console.error(e); }
+};
+
+async function initApp() {
+    // مراقبة الأرصدة
+    onValue(ref(database, 'balances'), (snap) => {
+        const raw = snap.val() || {};
+        balances = { cash: raw.cash || 0, bank: raw.bank || 0 };
+    });
+
+    // مراقبة الفواتير
+    onValue(ref(database, 'invoices'), (snap) => {
+        invoices = [];
+        snap.forEach((child) => { invoices.push({ id: child.key, ...child.val() }); });
+        invoices.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        renderInvoices();
+        updateCustomersList();
+    });
+
+    // مراقبة الزبائن
+    onValue(ref(database, 'invoiceCustomers'), (snap) => {
+        customers = snap.val() || {};
+        renderCustomersSelect();
+        updateCustomersList();
+    });
+
+    // مراقبة الأسعار
+    onValue(ref(database, 'product_prices'), (snap) => {
+        productPrices = snap.val() || {};
+        renderProductsInputs();
+    });
+
+    // تهيئة التاريخ
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('invoiceDate').value = now.toISOString().slice(0, 16);
+    await generateInvoiceNumber();
+}
+
+// ========== القائمة الجانبية ==========
+window.toggleSidebar = function() {
+    const sidebar = document.getElementById('sidebar');
+    const content = document.getElementById('sidebarContent');
+    if (sidebar.classList.contains('hidden')) {
+        sidebar.classList.remove('hidden');
+        setTimeout(() => content.classList.remove('translate-x-full'), 10);
+    } else {
+        content.classList.add('translate-x-full');
+        setTimeout(() => sidebar.classList.add('hidden'), 300);
+    }
+};
+
+// ========== توليد رقم العملية ==========
+async function generateOperationNumber() {
+    const counterRef = ref(database, 'system/operationCounter');
+    try {
+        const result = await runTransaction(counterRef, (current) => (current || 0) + 1);
+        return 'G-' + String(result.snapshot.val()).padStart(6, '0');
+    } catch (e) {
+        return 'G-' + String(Date.now()).slice(-6);
+    }
+}
+
+// ========== ✅ توليد رقم الفاتورة (معدل - لا تكرار) ==========
+async function generateInvoiceNumber() {
+    const counterRef = ref(database, 'system/invoiceCounter');
+    try {
+        const result = await runTransaction(counterRef, (current) => {
+            // إذا لم يكن هناك عداد، نبحث عن أكبر رقم موجود كـ fallback
+            return (current || 0) + 1;
+        });
+        const nextNum = result.snapshot.val();
+        document.getElementById('invoiceNumberDisplay').textContent = 'G-' + String(nextNum).padStart(6, '0');
+    } catch (e) {
+        console.error('خطأ في توليد رقم الفاتورة:', e);
+        // Fallback: ابحث في الفواتير المحلية عن أكبر رقم
+        let maxNum = 0;
+        invoices.forEach(inv => {
+            if (inv.number && inv.number.startsWith('G-')) {
+                const num = parseInt(inv.number.replace('G-', ''));
+                if (!isNaN(num) && num > maxNum) maxNum = num;
+            }
+        });
+        document.getElementById('invoiceNumberDisplay').textContent = 'G-' + String(maxNum + 1).padStart(6, '0');
+    }
+}
+
+// ========== عرض الزبائن ==========
+function renderCustomersSelect() {
+    const container = document.getElementById('customerSelectContainer');
+    const entries = Object.entries(customers);
+
+    if (entries.length === 0) {
+        container.innerHTML = '<div class="text-center text-slate-400 py-4 text-sm">لا يوجد زبائن. أضف زبائن من صفحة التحكم.</div>';
+        return;
+    }
+
+    container.innerHTML = entries.map(([key, c]) => `
+        <div class="customer-select-row" onclick="selectCustomer('${key}', '${c.name}', this)" data-key="${key}">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">${c.name.charAt(0)}</div>
+            <div class="flex-1">
+                <div class="font-bold text-slate-800 text-sm">${c.name}</div>
+                <div class="text-xs text-slate-500 font-mono" dir="ltr">+${c.phone}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.selectCustomer = function(key, name, el) {
+    document.querySelectorAll('.customer-select-row').forEach(r => r.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('invoiceCustomer').value = name;
+};
+
+// ========== عرض المنتجات ==========
+function renderProductsInputs() {
+    const container = document.getElementById('productsContainer');
+    const products = DEFAULT_PRODUCTS.map(p => {
+        const saved = productPrices[p.name];
+        return { ...p, price: saved ? saved.price : p.defaultPrice, unit: saved ? saved.unit : p.unit };
+    });
+
+    container.innerHTML = products.map(p => `
+        <div class="product-row">
+            <span class="flex-1 font-semibold text-slate-700">${p.name}</span>
+            <span class="price-tag" id="price-${p.name}">${p.price} ج</span>
+            <input type="number" class="weight-input" id="qty-${p.name}" placeholder="${p.unit}" min="0" step="${p.unit === 'صحن' ? '1' : '0.1'}" oninput="calculateTotal()">
+            <button type="button" class="delete-btn" onclick="clearProduct('${p.name}')">🗑️</button>
+        </div>
+    `).join('');
+}
+
+// ========== الفواتير ==========
+window.setTab = function(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+    renderInvoices();
+};
+
+function renderInvoices() {
+    const list = document.getElementById('invoicesList');
+    let filtered = currentTab === 'all' ? invoices : invoices.filter(inv => inv.status === currentTab);
+    const search = document.getElementById('searchInput')?.value?.trim() || '';
+
+    if (search) {
+        filtered = filtered.filter(inv => 
+            inv.customer?.includes(search) || 
+            inv.number?.includes(search) ||
+            inv.items?.some(i => i.name?.includes(search))
+        );
+    }
+
+    const unpaid = invoices.filter(i => i.status === 'unpaid').reduce((s, i) => s + (i.total || 0), 0);
+    const partial = invoices.filter(i => i.status === 'partial').reduce((s, i) => s + (i.remaining || 0), 0);
+    const paid = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + (i.total || 0), 0);
+
+    document.getElementById('unpaidTotal').textContent = formatNumber(unpaid);
+    document.getElementById('partialTotal').textContent = formatNumber(partial);
+    document.getElementById('paidTotal').textContent = formatNumber(paid);
+
+    if (filtered.length === 0) {
+        list.innerHTML = `
+            <div class="text-center text-slate-400 py-12">
+                <div class="text-5xl mb-4">📄</div>
+                <div class="text-lg font-semibold">لا توجد فواتير</div>
+                <div class="text-sm mt-1">اضغط الزر + لإنشاء فاتورة جديدة</div>
+            </div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(inv => `
+        <div class="invoice-card ${inv.status} fade-in" onclick="showInvoiceDetail('${inv.id}')">
+            <div class="flex justify-between items-start mb-2">
+                <div>
+                    <div class="font-bold text-slate-800">${inv.customer}</div>
+                    <div class="text-xs text-slate-400">${inv.number} • ${new Date(inv.timestamp).toLocaleString('ar-SA')}</div>
+                </div>
+                <div class="text-left">
+                    <div class="font-bold text-lg">${formatNumber(inv.total || 0)} ج</div>
+                    ${inv.status === 'partial' ? `<div class="text-xs text-amber-600">متبقي: ${formatNumber(inv.remaining || 0)} ج</div>` : ''}
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="px-2 py-1 rounded-lg text-xs font-bold ${getStatusClass(inv.status)}">${getStatusText(inv.status)}</span>
+                <span class="text-xs text-slate-400">${inv.method || 'آجل'}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.handleSearch = function() {
+    renderInvoices();
+};
+
+function getStatusClass(s) {
+    return s === 'paid' ? 'bg-emerald-100 text-emerald-700' : s === 'partial' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700';
+}
+function getStatusText(s) {
+    return s === 'paid' ? 'مدفوعة' : s === 'partial' ? 'جزئية' : 'غير مدفوعة';
+}
+
+// ========== إنشاء فاتورة ==========
+window.openInvoiceModal = async function() {
+    document.getElementById('invoiceModal').classList.add('active');
+    await generateInvoiceNumber();
+    calculateTotal();
+};
+
+window.closeModal = function(type) {
+    document.getElementById(type + 'Modal').classList.remove('active');
+};
+
+window.selectPaymentStatus = function(btn) {
+    document.querySelectorAll('.pay-btn').forEach(b => {
+        b.style.borderColor = '#e2e8f0'; b.style.background = 'white';
+        const txt = b.querySelector('div:last-child');
+        txt.style.color = ''; txt.classList.remove('font-bold');
+    });
+    const val = btn.dataset.value;
+    const colors = { unpaid: ['#ef4444', '#fef2f2', '#b91c1c'], partial: ['#f59e0b', '#fffbeb', '#b45309'], paid: ['#10b981', '#f0fdf4', '#047857'] };
+    const [border, bg, text] = colors[val];
+    btn.style.borderColor = border; btn.style.background = bg;
+    const txt = btn.querySelector('div:last-child');
+    txt.style.color = text; txt.classList.add('font-bold');
+    document.getElementById('paymentStatus').value = val;
+
+    document.getElementById('paymentSection').classList.toggle('hidden', val === 'unpaid');
+    if (val === 'paid') {
+        document.getElementById('paidAmount').value = formatNumber(parseFloat(document.getElementById('invoiceTotal').textContent.replace(/[^0-9]/g, '')) || 0);
+        calculateRemaining();
+    }
+};
+
+window.selectPayMethod = function(btn) {
+    document.querySelectorAll('.pay-method-btn').forEach(b => {
+        b.style.borderColor = '#e2e8f0'; b.style.background = 'white';
+        b.querySelector('div').style.color = ''; b.querySelector('div').classList.remove('font-bold');
+    });
+    const isCash = btn.dataset.value === 'كاش';
+    btn.style.borderColor = isCash ? '#10b981' : '#3b82f6';
+    btn.style.background = isCash ? '#ecfdf5' : '#eff6ff';
+    btn.querySelector('div').style.color = isCash ? '#047857' : '#1d4ed8';
+    btn.querySelector('div').classList.add('font-bold');
+    document.getElementById('payMethod').value = btn.dataset.value;
+};
+
+window.clearProduct = function(name) {
+    document.getElementById('qty-' + name).value = '';
+    calculateTotal();
+};
+
+window.calculateTotal = function() {
+    let total = 0;
+    let kgTotal = 0, dishTotal = 0, pieceTotal = 0;
+
+    document.querySelectorAll('.product-row').forEach(row => {
+        const name = row.querySelector('span').textContent;
+        const priceText = row.querySelector('.price-tag').textContent;
+        const price = parseFloat(priceText) || 0;
+        const qty = parseFloat(document.getElementById('qty-' + name).value) || 0;
+        total += price * qty;
+
+        const unit = productPrices[name]?.unit || 'كجم';
+        if (unit === 'كجم') kgTotal += qty;
+        else if (unit === 'صحن') dishTotal += qty;
+        else if (unit === 'حبة') pieceTotal += qty;
+    });
+
+    document.getElementById('invoiceTotal').textContent = formatNumber(total) + ' ج';
+    document.getElementById('unitSummary').innerHTML = `
+        <span class="unit-chip">⚖️ الكيلو: ${kgTotal.toFixed(1)}</span>
+        <span class="unit-chip">🍽️ الصحون: ${dishTotal}</span>
+        <span class="unit-chip">📦 الحبات: ${pieceTotal}</span>
+    `;
+    calculateRemaining();
+};
+
+window.calculateRemaining = function() {
+    const total = parseFloat(document.getElementById('invoiceTotal').textContent.replace(/[^0-9]/g, '')) || 0;
+    const paid = parseFloat((document.getElementById('paidAmount').value || '').replace(/,/g, '')) || 0;
+    document.getElementById('remainingAmount').textContent = formatNumber(Math.max(0, total - paid)) + ' ج';
+};
+
+window.formatNumberInput = function(input) {
+    let val = input.value.replace(/[^0-9]/g, '');
+    input.value = val ? parseInt(val).toLocaleString('en-US') : '';
+};
+
+function formatNumber(num) {
+    return (num || 0).toLocaleString('en-US');
+}
+
+// ========== بناء رسالة واتساب ==========
+function buildWhatsAppMessage(inv) {
+    const days = ['الاحد', 'الاثنين', 'الثلاثاء', 'الاربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const date = new Date(inv.timestamp);
+    const dayName = days[date.getDay()];
+    const dateStr = date.toLocaleDateString('ar-SA');
+    const timeStr = date.toLocaleTimeString('ar-SA', {hour: '2-digit', minute:'2-digit'});
+
+    let kgTotal = 0, dishTotal = 0;
+    inv.items.forEach(i => {
+        if (i.unit === 'كجم') kgTotal += parseFloat(i.qty) || 0;
+        else if (i.unit === 'صحن') dishTotal += parseFloat(i.qty) || 0;
+    });
+
+    let itemsText = inv.items.map(i => 
+        `- ${i.name}: ${i.qty} ${i.unit || 'كجم'} × ${formatNumber(i.price)} = ${formatNumber(i.total)} ج`
+    ).join('\n');
+
+    let statusText = '';
+    if (inv.status === 'paid') {
+        statusText = `مدفوعة كاملة (${inv.method})`;
+    } else if (inv.status === 'partial') {
+        statusText = `جزئية\nمدفوع: ${formatNumber(inv.paid)} ج\nمتبقي: ${formatNumber(inv.remaining)} ج`;
+    } else {
+        statusText = 'آجلة بالكامل';
+    }
+
+    let unitSummary = '';
+    if (kgTotal > 0) unitSummary += `\nإجمالي الكيلو: ${kgTotal.toFixed(1)} كجم`;
+    if (dishTotal > 0) unitSummary += `\nإجمالي الصحون: ${dishTotal} صحن`;
+
+    return `فاتورة مبيعات\n================\nرقم: ${inv.number}\nالزبون: ${inv.customer}\nالتاريخ: ${dayName} ${dateStr}\nالوقت: ${timeStr}\n================\nالمنتجات:\n${itemsText}\n================${unitSummary}\nالمجموع: ${formatNumber(inv.total)} ج\nالحالة: ${statusText}\n================\nمع تحيات\nحلويات صلاح الدين`;
+}
+
+// ========== حفظ الفاتورة مع التكامل مع Firebase + WhatsApp ==========
+window.handleInvoiceSubmit = async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('invoiceSubmitBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+
+    try {
+        const customer = document.getElementById('invoiceCustomer').value;
+        if (!customer) { showToast('اختر الزبون أولاً', 'error'); return; }
+
+        const status = document.getElementById('paymentStatus').value;
+        const total = parseFloat(document.getElementById('invoiceTotal').textContent.replace(/[^0-9]/g, '')) || 0;
+        if (total === 0) { showToast('أضف منتجات للفاتورة', 'error'); return; }
+
+        const paid = status === 'unpaid' ? 0 : parseFloat((document.getElementById('paidAmount').value || '').replace(/,/g, '')) || 0;
+        const method = status === 'unpaid' ? null : document.getElementById('payMethod').value;
+        const remaining = Math.max(0, total - paid);
+
+        const items = [];
+        document.querySelectorAll('.product-row').forEach(row => {
+            const name = row.querySelector('span').textContent;
+            const qty = parseFloat(document.getElementById('qty-' + name).value) || 0;
+            if (qty > 0) {
+                const price = parseFloat(row.querySelector('.price-tag').textContent) || 0;
+                const unit = productPrices[name]?.unit || 'كجم';
+                items.push({ name, qty, price, total: qty * price, unit });
+            }
+        });
+
+        const timestamp = new Date(document.getElementById('invoiceDate').value).getTime() || Date.now();
+        const number = document.getElementById('invoiceNumberDisplay').textContent;
+        const uid = Date.now().toString(36).toUpperCase().slice(-6);
+
+        // تحديث الأرصدة حسب طريقة الدفع
+        const balanceUpdate = {};
+        if (status === 'paid' && method === 'كاش') {
+            balanceUpdate.cash = (balances.cash || 0) + total;
+        } else if (status === 'paid' && method === 'بنكك') {
+            balanceUpdate.bank = (balances.bank || 0) + total;
+        } else if (status === 'partial' && method === 'كاش') {
+            balanceUpdate.cash = (balances.cash || 0) + paid;
+        } else if (status === 'partial' && method === 'بنكك') {
+            balanceUpdate.bank = (balances.bank || 0) + paid;
+        }
+
+        const invoice = {
+            id: uid,
+            number,
+            customer,
+            timestamp,
+            total,
+            paid,
+            remaining,
+            status,
+            method,
+            items,
+            createdAt: Date.now()
+        };
+
+        const updates = [];
+
+        // حفظ الفاتورة
+        updates.push(push(ref(database, 'invoices'), invoice));
+
+        // تحديث الأرصدة إذا كان هناك دفع
+        if (Object.keys(balanceUpdate).length > 0) {
+            updates.push(update(ref(database, 'balances'), balanceUpdate));
+        }
+
+        // تسجيل في السجلات (transactions)
+        const opNum = await generateOperationNumber();
+        const txTitle = status === 'paid' 
+            ? `فاتورة مبيعات - ${customer} (${method})` 
+            : status === 'partial' 
+                ? `فاتورة جزئية - ${customer} (${method})` 
+                : `فاتورة آجلة - ${customer}`;
+
+        updates.push(push(ref(database, 'transactions'), {
+            type: 'sales',
+            title: txTitle,
+            amount: paid > 0 ? paid : 0,
+            timestamp,
+            uid,
+            operationNumber: opNum.replace('G-', ''),
+            payment: method || 'آجل',
+            dept: 'فواتير',
+            customer,
+            invoiceNumber: number,
+            invoiceTotal: total,
+            invoicePaid: paid,
+            invoiceRemaining: remaining,
+            date: new Date(timestamp).toISOString().slice(0, 10)
+        }));
+
+        // تسجيل الدين إذا كان آجل أو جزئي
+        if (remaining > 0) {
+            updates.push(push(ref(database, 'debts'), {
+                type: 'invoice',
+                customer,
+                amount: remaining,
+                originalAmount: total,
+                paidAmount: paid,
+                status: 'pending',
+                createdAt: timestamp,
+                invoiceNumber: number,
+                invoiceId: uid
+            }));
+        }
+
+        await Promise.all(updates);
+
+        // ✅ إرسال واتساب تلقائي عبر الباكند
+        const customerData = Object.values(customers).find(c => c.name === customer);
+        if (customerData && customerData.phone) {
+            try {
+                const message = buildWhatsAppMessage(invoice);
+                const response = await fetch('http://localhost:3000/api/send-whatsapp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        phone: customerData.phone,
+                        message: message
+                    })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showToast('✅ تم الحفظ وإرسال الواتساب', 'success');
+                } else {
+                    showToast('✅ تم الحفظ (فشل إرسال الواتساب)', 'success');
+                }
+            } catch (waErr) {
+                console.log('WhatsApp backend error:', waErr);
+                showToast('✅ تم الحفظ (الباكند غير متصل)', 'success');
+            }
+        } else {
+            showToast('✅ تم حفظ الفاتورة بنجاح', 'success');
+        }
+
+        closeModal('invoice');
+        e.target.reset();
+        document.getElementById('paymentStatus').value = 'unpaid';
+        document.getElementById('paymentSection').classList.add('hidden');
+        selectPaymentStatus(document.querySelector('[data-value="unpaid"]'));
+        renderProductsInputs();
+        await generateInvoiceNumber();
+    } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء الحفظ', 'error');
+    } finally {
+        btn.disabled = false;
+    }
+};
+
+// ========== تفاصيل الفاتورة ==========
+window.showInvoiceDetail = function(id) {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+    currentInvoiceId = id;
+
+    const customerData = Object.values(customers).find(c => c.name === inv.customer);
+    const phone = customerData ? customerData.phone : null;
+
+    const content = document.getElementById('detailContent');
+    content.innerHTML = `
+        <div class="text-center mb-4">
+            <div class="text-sm text-slate-400">${inv.number}</div>
+            <div class="text-xl font-bold text-slate-800">${inv.customer}</div>
+            <div class="text-sm text-slate-400">${new Date(inv.timestamp).toLocaleString('ar-SA')}</div>
+        </div>
+        <div class="space-y-2 mb-4">
+            ${inv.items.map(item => `
+                <div class="flex justify-between p-2 bg-slate-50 rounded-lg">
+                    <span>${item.name}</span>
+                    <span class="font-bold">${item.qty} ${item.unit || 'كجم'} × ${item.price} = ${formatNumber(item.total)} ج</span>
+                </div>
+            `).join('')}
+        </div>
+        <div class="total-box mb-4">
+            <div class="text-sm text-slate-300">المجموع</div>
+            <div class="text-2xl font-bold">${formatNumber(inv.total || 0)} ج</div>
+            ${inv.paid > 0 ? `<div class="text-sm text-emerald-300">مدفوع: ${formatNumber(inv.paid)} ج (${inv.method})</div>` : ''}
+            ${inv.remaining > 0 ? `<div class="text-sm text-amber-300">متبقي: ${formatNumber(inv.remaining)} ج</div>` : ''}
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+            ${inv.remaining > 0 ? `<button onclick="openPayDebt('${inv.id}')" class="bg-emerald-500 text-white rounded-xl p-3 font-bold btn-press">💵 تسديد</button>` : ''}
+            <button onclick="deleteInvoice('${inv.id}')" class="bg-red-500 text-white rounded-xl p-3 font-bold btn-press">🗑️ حذف</button>
+        </div>
+        ${phone ? `<button onclick="shareInvoice('${inv.id}')" class="w-full share-btn btn-press">📤 مشاركة الفاتورة عبر واتساب</button>` : '<div class="text-xs text-slate-400 text-center">لا يوجد رقم هاتف مسجل لهذا الزبون</div>'}
+    `;
+    document.getElementById('detailModal').classList.add('active');
+};
+
+// ========== مشاركة الفاتورة (يدوي) ==========
+window.shareInvoice = function(id) {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+
+    const customerData = Object.values(customers).find(c => c.name === inv.customer);
+    if (!customerData || !customerData.phone) { showToast('لا يوجد رقم هاتف لهذا الزبون', 'error'); return; }
+
+    const message = buildWhatsAppMessage(inv);
+    const waUrl = `https://wa.me/${customerData.phone}?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank');
+};
+
+// ========== حذف الفاتورة مع إرجاع المعاملة ==========
+window.deleteInvoice = async function(id) {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+
+    const confirmMsg = inv.status === 'paid' 
+        ? `هل أنت متأكد من حذف الفاتورة ${inv.number}؟\nسيتم خصم ${formatNumber(inv.total)} ج من رصيد ${inv.method}`
+        : inv.status === 'partial'
+            ? `هل أنت متأكد من حذف الفاتورة ${inv.number}؟\nسيتم خصم ${formatNumber(inv.paid)} ج من رصيد ${inv.method} وإلغاء الدين المتبقي ${formatNumber(inv.remaining)} ج`
+            : `هل أنت متأكد من حذف الفاتورة ${inv.number}؟\nسيتم إلغاء الدين ${formatNumber(inv.total)} ج`;
+
+    if (!confirm(confirmMsg)) return;
+
+    try {
+        const updates = [];
+
+        // إرجاع المبلغ للرصيد
+        const balanceUpdate = {};
+        if (inv.status === 'paid' && inv.method === 'كاش') {
+            balanceUpdate.cash = (balances.cash || 0) - (inv.total || 0);
+        } else if (inv.status === 'paid' && inv.method === 'بنكك') {
+            balanceUpdate.bank = (balances.bank || 0) - (inv.total || 0);
+        } else if (inv.status === 'partial' && inv.method === 'كاش') {
+            balanceUpdate.cash = (balances.cash || 0) - (inv.paid || 0);
+        } else if (inv.status === 'partial' && inv.method === 'بنكك') {
+            balanceUpdate.bank = (balances.bank || 0) - (inv.paid || 0);
+        }
+
+        if (Object.keys(balanceUpdate).length > 0) {
+            updates.push(update(ref(database, 'balances'), balanceUpdate));
+        }
+
+        // حذف الفاتورة
+        const invRef = ref(database, 'invoices');
+        const snap = await get(invRef);
+        snap.forEach((child) => {
+            if (child.val().id === id) {
+                updates.push(set(ref(database, 'invoices/' + child.key), null));
+            }
+        });
+
+        // حذف الدين المرتبط
+        const debtsRef = ref(database, 'debts');
+        const debtsSnap = await get(debtsRef);
+        debtsSnap.forEach((child) => {
+            const debt = child.val();
+            if (debt.invoiceId === id || debt.invoiceNumber === inv.number) {
+                updates.push(set(ref(database, 'debts/' + child.key), null));
+            }
+        });
+
+        // تسجيل عملية الحذف في السجلات
+        updates.push(push(ref(database, 'transactions'), {
+            type: 'shopExpense',
+            title: `حذف فاتورة ${inv.number} - ${inv.customer}`,
+            amount: -(inv.paid || 0),
+            timestamp: Date.now(),
+            uid: Date.now().toString(36).toUpperCase().slice(-6),
+            payment: inv.method || 'آجل',
+            dept: 'فواتير',
+            customer: inv.customer,
+            note: 'حذف فاتورة',
+            date: new Date().toISOString().slice(0, 10)
+        }));
+
+        await Promise.all(updates);
+
+        showToast('تم حذف الفاتورة وإرجاع المبالغ', 'success');
+        closeModal('detail');
+    } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء الحذف', 'error');
+    }
+};
+
+// ========== تسديد الدين ==========
+window.openPayDebt = function(id) {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+    document.getElementById('payDebtInvoiceId').value = id;
+    document.getElementById('debtAmountDisplay').textContent = formatNumber(inv.remaining || 0) + ' ج';
+    document.getElementById('debtCustomerName').textContent = inv.customer;
+    document.getElementById('debtPayAmount').value = '';
+    closeModal('detail');
+    document.getElementById('payDebtModal').classList.add('active');
+};
+
+window.selectDebtPayMethod = function(btn) {
+    document.querySelectorAll('.debt-pay-btn').forEach(b => {
+        b.style.borderColor = '#e2e8f0'; b.style.background = 'white';
+        b.querySelector('div').style.color = ''; b.querySelector('div').classList.remove('font-bold');
+    });
+    const isCash = btn.dataset.value === 'كاش';
+    btn.style.borderColor = isCash ? '#10b981' : '#3b82f6';
+    btn.style.background = isCash ? '#ecfdf5' : '#eff6ff';
+    btn.querySelector('div').style.color = isCash ? '#047857' : '#1d4ed8';
+    btn.querySelector('div').classList.add('font-bold');
+    document.getElementById('debtPayMethod').value = btn.dataset.value;
+};
+
+window.handlePayDebt = async function(e) {
+    e.preventDefault();
+    const id = document.getElementById('payDebtInvoiceId').value;
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return;
+
+    const amount = parseFloat((document.getElementById('debtPayAmount').value || '').replace(/,/g, '')) || 0;
+    if (amount <= 0 || amount > (inv.remaining || 0)) { showToast('المبلغ غير صحيح', 'error'); return; }
+
+    const method = document.getElementById('debtPayMethod').value;
+
+    try {
+        const newPaid = (inv.paid || 0) + amount;
+        const newRemaining = (inv.total || 0) - newPaid;
+        const newStatus = newRemaining <= 0 ? 'paid' : 'partial';
+
+        // تحديث الأرصدة (إضافة وليس خصم - لأنها فلوس داخلة)
+        const balanceUpdate = {};
+        if (method === 'كاش') balanceUpdate.cash = (balances.cash || 0) + amount;
+        else balanceUpdate.bank = (balances.bank || 0) + amount;
+
+        const updates = [];
+        updates.push(update(ref(database, 'balances'), balanceUpdate));
+
+        // تحديث الفاتورة
+        const invRef = ref(database, 'invoices');
+        const snap = await get(invRef);
+        snap.forEach((child) => {
+            if (child.val().id === id) {
+                updates.push(update(ref(database, 'invoices/' + child.key), {
+                    paid: newPaid,
+                    remaining: newRemaining,
+                    status: newStatus,
+                    method: method,
+                    lastPaymentAt: Date.now()
+                }));
+            }
+        });
+
+        // تسجيل في السجلات
+        const opNum = await generateOperationNumber();
+        updates.push(push(ref(database, 'transactions'), {
+            type: 'sales',
+            title: `تسديد فاتورة - ${inv.customer} (${method})`,
+            amount: amount,
+            timestamp: Date.now(),
+            uid: Date.now().toString(36).toUpperCase().slice(-6),
+            operationNumber: opNum.replace('G-', ''),
+            payment: method,
+            dept: 'فواتير',
+            customer: inv.customer,
+            invoiceNumber: inv.number,
+            note: `تسديد جزء من فاتورة ${inv.number}`,
+            date: new Date().toISOString().slice(0, 10)
+        }));
+
+        // تحديث الديون
+        const debtsRef = ref(database, 'debts');
+        const debtsSnap = await get(debtsRef);
+        debtsSnap.forEach((child) => {
+            const debt = child.val();
+            if (debt.invoiceId === id) {
+                const newDebtPaid = (debt.paidAmount || 0) + amount;
+                const newDebtRemaining = (debt.originalAmount || 0) - newDebtPaid;
+                updates.push(update(ref(database, 'debts/' + child.key), {
+                    paidAmount: newDebtPaid,
+                    amount: newDebtRemaining,
+                    status: newDebtRemaining <= 0 ? 'paid' : 'pending',
+                    lastPaymentAt: Date.now()
+                }));
+            }
+        });
+
+        await Promise.all(updates);
+
+        showToast('تم التسديد بنجاح', 'success');
+        closeModal('payDebt');
+    } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء التسديد', 'error');
+    }
+};
+
+// ========== قائمة الزبائن ==========
+function updateCustomersList() {
+    const list = document.getElementById('customersList');
+    const customerDebts = {};
+
+    // حساب الديون لكل زبون
+    invoices.forEach(inv => {
+        if (inv.remaining > 0) {
+            customerDebts[inv.customer] = (customerDebts[inv.customer] || 0) + inv.remaining;
+        }
+    });
+
+    // إضافة ديون من قاعدة البيانات
+    onValue(ref(database, 'debts'), (snap) => {
+        snap.forEach((child) => {
+            const debt = child.val();
+            if (debt.status === 'pending' && debt.customer) {
+                customerDebts[debt.customer] = (customerDebts[debt.customer] || 0) + (debt.amount || 0);
+            }
+        });
+    }, { onlyOnce: true });
+
+    const debtors = Object.entries(customerDebts).filter(([_, amount]) => amount > 0);
+    document.getElementById('customerCount').textContent = debtors.length + ' زبون';
+
+    if (debtors.length === 0) {
+        list.innerHTML = '<div class="text-center text-slate-400 py-4 w-full text-sm">لا توجد ديون</div>';
+        return;
+    }
+
+    list.innerHTML = debtors.map(([name, amount]) => `
+        <div class="customer-badge owes" onclick="filterByCustomer('${name}')">
+            <span>${name}</span>
+            <span>${formatNumber(amount)} ج</span>
+        </div>
+    `).join('');
+}
+
+window.filterByCustomer = function(name) {
+    document.getElementById('searchInput').value = name;
+    handleSearch();
+};
+
+// ========== إشعارات ==========
+window.showToast = function(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.className = 'toast toast-' + type;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+};
+
+// إغلاق بالـ Escape
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') ['invoice', 'detail', 'payDebt'].forEach(t => closeModal(t));
+});
+</script>
+</body>
+</html>
