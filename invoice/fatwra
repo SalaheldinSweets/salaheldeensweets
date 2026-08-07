@@ -1,1 +1,446 @@
-.
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>إرسال الفواتير عبر واتساب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0f172a; --ink-soft:#475569; --paper:#f6f5f2; --card:#ffffff;
+  --line:#e6e3dc; --wa:#25d366; --wa-dark:#128c4a; --amber:#b45309; --amber-bg:#fef3e2;
+  --red:#dc2626;
+}
+*{box-sizing:border-box;font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent}
+.mono{font-family:'JetBrains Mono',monospace}
+body{margin:0;background:var(--paper);color:var(--ink);min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;background:var(--paper);padding-bottom:32px}
+
+/* ===== شريط الحالة (العنصر المميز): نبضة اتصال حية ===== */
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:14px 18px 16px}
+.pulse-row{display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--wa);position:relative;flex:none}
+.pulse-dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--wa);opacity:.6;animation:pulse 1.8s ease-out infinite}
+.pulse-dot.offline{background:var(--red)}
+.pulse-dot.offline::after{border-color:var(--red)}
+@keyframes pulse{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+.status-line{font-size:.72rem;color:#cbd5e1;margin-top:6px;display:flex;justify-content:space-between}
+.status-line b{color:#fff;font-weight:700}
+
+main{padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:.9rem;font-weight:700;color:var(--ink-soft);display:flex;align-items:center;gap:6px}
+label{display:block;font-size:.78rem;font-weight:700;color:var(--ink-soft);margin-bottom:5px}
+input,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.95rem;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--wa)}
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row > div{flex:1}
+
+.item-row{display:grid;grid-template-columns:1fr 60px 70px 34px;gap:6px;align-items:center;margin-bottom:8px}
+.item-row input{padding:8px 10px;font-size:.85rem}
+.rm-btn{background:#fee2e2;color:var(--red);border:none;border-radius:8px;height:36px;font-size:.9rem;cursor:pointer}
+.add-item{width:100%;border:1.5px dashed var(--line);background:transparent;color:var(--ink-soft);border-radius:10px;padding:9px;font-weight:700;font-size:.82rem;cursor:pointer;margin-top:2px}
+
+.total-box{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;margin-top:4px}
+.total-box .amt{font-size:1.4rem;font-weight:800}
+
+.preview{white-space:pre-wrap;font-size:.82rem;line-height:1.6;min-height:120px;color:var(--ink-soft)}
+
+.send-btn{width:100%;background:var(--wa);color:#fff;border:none;border-radius:14px;padding:15px;font-size:1rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(37,211,102,.3)}
+.send-btn:active{transform:scale(.98)}
+.send-btn:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed}
+.manual-link{display:block;text-align:center;font-size:.78rem;color:var(--ink-soft);margin-top:10px;text-decoration:underline}
+
+.queue-item{border:1px solid var(--amber-bg);background:var(--amber-bg);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.queue-item .info{font-size:.8rem}
+.queue-item .info b{display:block;color:var(--amber)}
+.queue-send{background:var(--wa);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.empty-note{font-size:.8rem;color:var(--ink-soft);text-align:center;padding:6px}
+
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-140px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-size:.85rem;font-weight:700;z-index:100;transition:transform .3s ease;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{background:var(--wa-dark)}
+.toast.error{background:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="pulse-row">
+      <span class="brand">🧾 مرسال الفواتير</span>
+      <span class="pulse-dot" id="pulseDot"></span>
+    </div>
+    <div class="status-line">
+      <span>الخادم: <b id="serverStatusText">جاري الفحص...</b></span>
+      <span>الرقم القادم: <b class="mono" id="nextNumberPreview">--</b></span>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="card">
+      <h2>👤 بيانات الزبون</h2>
+      <div class="row">
+        <div>
+          <label>اسم الزبون</label>
+          <input type="text" id="custName" placeholder="مثال: محمد أحمد">
+        </div>
+      </div>
+      <div>
+        <label>رقم الواتساب (بدون رمز الدولة أو معه)</label>
+        <input type="tel" id="custPhone" placeholder="مثال: 0912345678" dir="ltr" style="text-align:left">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📦 عناصر الفاتورة</h2>
+      <div id="itemsContainer"></div>
+      <button type="button" class="add-item" id="addItemBtn">+ إضافة عنصر</button>
+      <div class="total-box">
+        <span>المجموع الكلي</span>
+        <span class="amt mono"><span id="totalAmt">0</span> ج</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>👁️ معاينة نص الرسالة (كما سيصل للزبون تماماً)</h2>
+      <div class="preview mono" id="messagePreview">أدخل بيانات الفاتورة لعرض المعاينة...</div>
+    </div>
+
+    <button class="send-btn" id="sendBtn">
+      <span>📲</span><span id="sendBtnLabel">إرسال عبر واتساب</span>
+    </button>
+    <a href="#" class="manual-link" id="manualLink">لم يفتح واتساب تلقائياً؟ اضغط هنا</a>
+
+    <div class="card" id="queueCard" style="margin-top:18px;display:none">
+      <h2>⏳ فواتير بانتظار الاتصال بالخادم</h2>
+      <div id="queueList"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// إعدادات عامة
+// ============================================================
+// عدّل هذا العنوان إلى رابط الخادم الفعلي عند رفعه (وليس بعد تغليف التطبيق بـ APK).
+// أثناء التطوير المحلي اتركه كما هو.
+const SERVER_URL = 'http://localhost:3000';
+const QUEUE_KEY = 'invoice_pending_queue_v1';
+const SHOP_NAME = 'حلويات صلاح الدين';
+
+let items = [];
+let itemCounter = 0;
+
+// ============================================================
+// أدوات مساعدة عامة
+// ============================================================
+function uid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+}
+
+function formatNumber(n) {
+  return (n || 0).toLocaleString('en-US');
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// تطبيع رقم هاتف سوداني إلى صيغة دولية بدون + أو أصفار زائدة (250xxxxxxxxx)
+function normalizeSudanPhone(input) {
+  let p = (input || '').replace(/[^\d+]/g, '');
+  p = p.replace(/^\+/, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  if (p.startsWith('0')) p = '249' + p.slice(1);
+  if (!p.startsWith('249') && p.length === 9) p = '249' + p;
+  return p;
+}
+
+// ============================================================
+// عناصر الفاتورة (إضافة/حذف/حساب)
+// ============================================================
+function addItem() {
+  itemCounter++;
+  items.push({ id: itemCounter, name: '', qty: '', price: '' });
+  renderItems();
+}
+
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  if (items.length === 0) addItem();
+  else renderItems();
+}
+
+function renderItems() {
+  const c = document.getElementById('itemsContainer');
+  c.innerHTML = items.map(i => `
+    <div class="item-row">
+      <input type="text" placeholder="اسم الصنف" value="${i.name}" oninput="updateItem(${i.id},'name',this.value)">
+      <input type="number" placeholder="كمية" value="${i.qty}" oninput="updateItem(${i.id},'qty',this.value)">
+      <input type="number" placeholder="سعر" value="${i.price}" oninput="updateItem(${i.id},'price',this.value)">
+      <button type="button" class="rm-btn" onclick="removeItem(${i.id})">✕</button>
+    </div>
+  `).join('');
+  refreshTotalsAndPreview();
+}
+
+window.updateItem = function (id, field, value) {
+  const it = items.find(i => i.id === id);
+  if (it) it[field] = value;
+  refreshTotalsAndPreview();
+};
+window.removeItem = removeItem;
+
+function calcTotal() {
+  return items.reduce((sum, i) => sum + (parseFloat(i.qty) || 0) * (parseFloat(i.price) || 0), 0);
+}
+
+// ============================================================
+// بناء نص الرسالة — يحافظ على الأسطر والمسافات حرفياً
+// ============================================================
+function buildMessage(invoiceNumber) {
+  const custName = document.getElementById('custName').value.trim() || '--';
+  const validItems = items.filter(i => i.name && (parseFloat(i.qty) || 0) > 0);
+  const total = calcTotal();
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('ar-SA');
+  const timeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+
+  const itemsText = validItems.map(i =>
+    `- ${i.name}: ${i.qty} × ${formatNumber(parseFloat(i.price) || 0)} = ${formatNumber((parseFloat(i.qty) || 0) * (parseFloat(i.price) || 0))} ج`
+  ).join('\n');
+
+  return [
+    `فاتورة مبيعات`,
+    `================`,
+    `رقم: ${invoiceNumber}`,
+    `الزبون: ${custName}`,
+    `التاريخ: ${dateStr} - ${timeStr}`,
+    `================`,
+    `المنتجات:`,
+    itemsText || '(لا توجد عناصر)',
+    `================`,
+    `المجموع: ${formatNumber(total)} ج`,
+    `================`,
+    `مع تحيات`,
+    SHOP_NAME
+  ].join('\n');
+}
+
+function refreshTotalsAndPreview() {
+  document.getElementById('totalAmt').textContent = formatNumber(calcTotal());
+  document.getElementById('messagePreview').textContent = buildMessage('(سيُحدَّد عند الإرسال)');
+}
+
+// ============================================================
+// روابط واتساب — تعمل داخل WebView مع واتساب العادي أو الأعمال
+// ============================================================
+function buildWhatsAppLinks(phone, text) {
+  const encoded = encodeURIComponent(text);
+  const waMe = `https://wa.me/${phone}?text=${encoded}`;
+  const waScheme = `whatsapp://send?phone=${phone}&text=${encoded}`;
+  // intent:// بدون تحديد package يترك لأندرويد اختيار أي تطبيق مسجَّل لمعالجة
+  // مخطط whatsapp (العادي أو الأعمال) — هذا هو الحل الأهم لمشكلة WebView.
+  const intentUri = `intent://send?phone=${phone}&text=${encoded}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(waMe)};end`;
+  return { waMe, waScheme, intentUri };
+}
+
+function isAndroid() {
+  return /android/i.test(navigator.userAgent);
+}
+
+function openWhatsApp(phone, text) {
+  const { waMe, waScheme, intentUri } = buildWhatsAppLinks(phone, text);
+  document.getElementById('manualLink').href = waMe;
+
+  if (isAndroid()) {
+    // داخل WebView مغلّف (AppGeyser وما شابه)، هذا النمط يُترجم مباشرة إلى Intent
+    // نظام أندرويد يعرضه على أي تطبيق واتساب مثبت، دون المرور بمتصفح الويب إطلاقاً.
+    window.location.href = intentUri;
+  } else {
+    const start = Date.now();
+    window.location.href = waScheme;
+    setTimeout(() => {
+      if (document.visibilityState === 'visible' && Date.now() - start < 1600) {
+        window.location.href = waMe;
+      }
+    }, 1200);
+  }
+}
+
+// ============================================================
+// حالة الاتصال بالخادم (نبضة الحالة في الأعلى)
+// ============================================================
+let serverOnline = false;
+
+async function checkServer() {
+  try {
+    const res = await fetch(SERVER_URL + '/api/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+    serverOnline = res.ok;
+  } catch (e) {
+    serverOnline = false;
+  }
+  updatePulse();
+  if (serverOnline) {
+    fetchNextNumberPreview();
+    processQueue();
+  }
+  return serverOnline;
+}
+
+function updatePulse() {
+  const dot = document.getElementById('pulseDot');
+  const txt = document.getElementById('serverStatusText');
+  dot.classList.toggle('offline', !serverOnline);
+  txt.textContent = serverOnline ? 'متصل' : 'غير متصل';
+}
+
+async function fetchNextNumberPreview() {
+  try {
+    const res = await fetch(SERVER_URL + '/api/invoice/next-number', { cache: 'no-store' });
+    const data = await res.json();
+    document.getElementById('nextNumberPreview').textContent = data.formatted;
+  } catch (e) { /* تجاهل — سيُعاد المحاولة لاحقاً */ }
+}
+
+// ============================================================
+// طابور الفواتير غير المرسلة (عند انقطاع الشبكة)
+// ============================================================
+function getQueue() {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; } catch (e) { return []; }
+}
+function saveQueue(q) {
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  renderQueue();
+}
+
+function renderQueue() {
+  const q = getQueue();
+  const card = document.getElementById('queueCard');
+  const list = document.getElementById('queueList');
+  if (q.length === 0) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  list.innerHTML = q.map(item => `
+    <div class="queue-item">
+      <div class="info"><b>${item.custName || 'زبون'}</b>بانتظار رقم فاتورة من الخادم</div>
+      <button class="queue-send" onclick="retryQueueItem('${item.clientRequestId}')">إعادة المحاولة</button>
+    </div>
+  `).join('');
+}
+
+window.retryQueueItem = async function (clientRequestId) {
+  const q = getQueue();
+  const item = q.find(i => i.clientRequestId === clientRequestId);
+  if (!item) return;
+  const ok = await checkServer();
+  if (!ok) { showToast('لا يزال الخادم غير متاح', 'error'); return; }
+  await confirmAndSend(item);
+};
+
+// عند استعادة الاتصال، نحاول تثبيت أرقام كل الفواتير المعلّقة تلقائياً
+// (لكن فتح واتساب نفسه يبقى بضغطة المستخدم لتفادي حجب المتصفح للنوافذ المنبثقة)
+async function processQueue() {
+  const q = getQueue();
+  for (const item of q) {
+    try {
+      const res = await fetch(SERVER_URL + '/api/invoice/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientRequestId: item.clientRequestId })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        item.confirmedNumber = data.formatted;
+      }
+    } catch (e) { /* لا يزال غير متاح، سيُعاد لاحقاً */ }
+  }
+  saveQueue(q.filter(i => !i.sent));
+}
+
+// ============================================================
+// الإرسال الفعلي: تثبيت الرقم من الخادم ثم فتح واتساب
+// ============================================================
+async function confirmAndSend(item) {
+  try {
+    const res = await fetch(SERVER_URL + '/api/invoice/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientRequestId: item.clientRequestId })
+    });
+    if (!res.ok) throw new Error('server-error');
+    const data = await res.json();
+
+    const message = buildMessage(data.formatted);
+    openWhatsApp(item.phone, message);
+    showToast(`تم تثبيت الفاتورة ${data.formatted} وفتح واتساب`, 'success');
+
+    // إزالتها من الطابور إن كانت موجودة فيه
+    saveQueue(getQueue().filter(i => i.clientRequestId !== item.clientRequestId));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+document.getElementById('sendBtn').addEventListener('click', async () => {
+  const custName = document.getElementById('custName').value.trim();
+  const rawPhone = document.getElementById('custPhone').value.trim();
+  const validItems = items.filter(i => i.name && (parseFloat(i.qty) || 0) > 0);
+
+  if (!custName) return showToast('أدخل اسم الزبون', 'error');
+  if (!rawPhone) return showToast('أدخل رقم الواتساب', 'error');
+  if (validItems.length === 0) return showToast('أضف عنصراً واحداً على الأقل', 'error');
+
+  const phone = normalizeSudanPhone(rawPhone);
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  document.getElementById('sendBtnLabel').textContent = 'جارٍ التجهيز...';
+
+  const pendingItem = {
+    clientRequestId: uid(),
+    custName, phone,
+    createdAt: Date.now()
+  };
+
+  const online = await checkServer();
+  let ok = false;
+  if (online) ok = await confirmAndSend(pendingItem);
+
+  if (!ok) {
+    // لا يوجد اتصال بالخادم: نحفظ الطلب محلياً لإعادة المحاولة لاحقاً
+    // بدل توليد رقم عشوائياً على الجهاز (وهذا بالضبط ما كان يسبب مشكلة التكرار سابقاً)
+    const q = getQueue();
+    q.push(pendingItem);
+    saveQueue(q);
+    showToast('لا يوجد اتصال بالخادم — تم حفظ الفاتورة وستُرسل تلقائياً عند عودة الاتصال', 'error');
+  }
+
+  btn.disabled = false;
+  document.getElementById('sendBtnLabel').textContent = 'إرسال عبر واتساب';
+});
+
+document.getElementById('addItemBtn').addEventListener('click', addItem);
+
+// ============================================================
+// تهيئة أولية
+// ============================================================
+window.addEventListener('online', checkServer);
+window.addEventListener('offline', updatePulse);
+
+addItem();
+renderQueue();
+checkServer();
+setInterval(checkServer, 20000);
+</script>
+</body>
+</html>
