@@ -178,7 +178,7 @@ body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh
 </div>
 <form id="invoiceForm" class="space-y-4" onsubmit="handleInvoiceSubmit(event); return false;">
 <div class="bg-slate-100 rounded-xl p-3 text-center">
-<div class="text-xs text-slate-500">رقم الفاتورة</div>
+<div class="text-xs text-slate-500">رقم الفاتورة (توقعي - يتحدد نهائياً عند الحفظ)</div>
 <div class="text-2xl font-bold font-mono text-slate-800" id="invoiceNumberDisplay">G-000001</div>
 </div>
 
@@ -307,6 +307,10 @@ const firebaseConfig = {
     appId: "1:126049780562:web:147daa036e56273263308b"
 };
 
+// ✅ رابط الباكند الخاص بإرسال الواتساب - مركزي هنا لسهولة تغييره عند النشر الفعلي
+// ملاحظة: localhost لن يعمل بعد رفع الموقع، يجب استبداله برابط سيرفر حقيقي عند النشر
+const WHATSAPP_BACKEND_URL = 'http://localhost:3000/api/send-whatsapp';
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
@@ -376,11 +380,9 @@ async function initApp() {
         renderProductsInputs();
     });
 
-    // تهيئة التاريخ
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    document.getElementById('invoiceDate').value = now.toISOString().slice(0, 16);
-    await generateInvoiceNumber();
+    // ✅ تهيئة التاريخ والوقت تلقائياً (سيُعاد ضبطها أيضاً في كل فتح للنموذج وبعد كل حفظ)
+    setInvoiceDateTimeNow();
+    previewInvoiceNumber();
 }
 
 // ========== القائمة الجانبية ==========
@@ -407,28 +409,51 @@ async function generateOperationNumber() {
     }
 }
 
-// ========== ✅ توليد رقم الفاتورة (معدل - لا تكرار) ==========
-async function generateInvoiceNumber() {
+// ========== ✅ رقم الفاتورة: معاينة فقط (لا يحجز شيء في قاعدة البيانات) ==========
+// تُستخدم فقط لعرض الرقم المتوقع في النموذج قبل الحفظ الفعلي
+function previewInvoiceNumber() {
+    let maxNum = 0;
+    invoices.forEach(inv => {
+        if (inv.number && inv.number.startsWith('G-')) {
+            const num = parseInt(inv.number.replace('G-', ''));
+            if (!isNaN(num) && num > maxNum) maxNum = num;
+        }
+    });
+    document.getElementById('invoiceNumberDisplay').textContent = 'G-' + String(maxNum + 1).padStart(6, '0');
+}
+
+// ========== ✅ رقم الفاتورة النهائي: يُستدعى فقط لحظة الحفظ الفعلي ==========
+// يجمع بين عداد قاعدة البيانات وأكبر رقم فاتورة موجود فعلياً (تعافٍ ذاتي تلقائي)
+// حتى لو تصفّر العداد أو تلف، لن يبدأ الترقيم من جديد ولن يتكرر أبداً لأن العملية Transaction ذرّية
+async function getFinalInvoiceNumber() {
     const counterRef = ref(database, 'system/invoiceCounter');
-    try {
-        const result = await runTransaction(counterRef, (current) => {
-            // إذا لم يكن هناك عداد، نبحث عن أكبر رقم موجود كـ fallback
-            return (current || 0) + 1;
-        });
-        const nextNum = result.snapshot.val();
-        document.getElementById('invoiceNumberDisplay').textContent = 'G-' + String(nextNum).padStart(6, '0');
-    } catch (e) {
-        console.error('خطأ في توليد رقم الفاتورة:', e);
-        // Fallback: ابحث في الفواتير المحلية عن أكبر رقم
-        let maxNum = 0;
-        invoices.forEach(inv => {
-            if (inv.number && inv.number.startsWith('G-')) {
-                const num = parseInt(inv.number.replace('G-', ''));
-                if (!isNaN(num) && num > maxNum) maxNum = num;
-            }
-        });
-        document.getElementById('invoiceNumberDisplay').textContent = 'G-' + String(maxNum + 1).padStart(6, '0');
+
+    let maxExisting = 0;
+    invoices.forEach(inv => {
+        if (inv.number && inv.number.startsWith('G-')) {
+            const num = parseInt(inv.number.replace('G-', ''));
+            if (!isNaN(num) && num > maxExisting) maxExisting = num;
+        }
+    });
+
+    const result = await runTransaction(counterRef, (current) => {
+        const base = Math.max(current || 0, maxExisting);
+        return base + 1;
+    });
+
+    if (!result.committed) {
+        throw new Error('فشل توليد رقم الفاتورة');
     }
+
+    const nextNum = result.snapshot.val();
+    return 'G-' + String(nextNum).padStart(6, '0');
+}
+
+// ========== ✅ ضبط التاريخ والوقت الحاليين تلقائياً في حقل الفاتورة ==========
+function setInvoiceDateTimeNow() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('invoiceDate').value = now.toISOString().slice(0, 16);
 }
 
 // ========== عرض الزبائن ==========
@@ -546,9 +571,10 @@ function getStatusText(s) {
 }
 
 // ========== إنشاء فاتورة ==========
-window.openInvoiceModal = async function() {
+window.openInvoiceModal = function() {
     document.getElementById('invoiceModal').classList.add('active');
-    await generateInvoiceNumber();
+    setInvoiceDateTimeNow();   // ✅ الوقت والتاريخ يتحدثان تلقائياً في كل مرة يُفتح فيها النموذج
+    previewInvoiceNumber();    // معاينة فقط - لا يحجز رقم من قاعدة البيانات
     calculateTotal();
 };
 
@@ -675,6 +701,13 @@ window.handleInvoiceSubmit = async function(e) {
     e.preventDefault();
     const btn = document.getElementById('invoiceSubmitBtn');
     if (btn.disabled) return;
+
+    // ✅ منع إصدار فاتورة أثناء انقطاع الإنترنت - هذا يمنع تضارب وتكرار رقم الفاتورة نهائياً
+    if (!navigator.onLine) {
+        showToast('لا يوجد اتصال بالإنترنت، تحقق من الشبكة وحاول مجدداً', 'error');
+        return;
+    }
+
     btn.disabled = true;
 
     try {
@@ -701,7 +734,7 @@ window.handleInvoiceSubmit = async function(e) {
         });
 
         const timestamp = new Date(document.getElementById('invoiceDate').value).getTime() || Date.now();
-        const number = document.getElementById('invoiceNumberDisplay').textContent;
+        const number = await getFinalInvoiceNumber();   // ✅ رقم نهائي فريد، لا يتكرر ولا يبدأ من جديد
         const uid = Date.now().toString(36).toUpperCase().slice(-6);
 
         // تحديث الأرصدة حسب طريقة الدفع
@@ -782,12 +815,12 @@ window.handleInvoiceSubmit = async function(e) {
 
         await Promise.all(updates);
 
-        // ✅ إرسال واتساب تلقائي عبر الباكند
+        // ✅ إرسال واتساب تلقائي عبر الباكند الخاص بك (المفتاح هنا محمي في السيرفر وليس في الواجهة)
         const customerData = Object.values(customers).find(c => c.name === customer);
         if (customerData && customerData.phone) {
             try {
                 const message = buildWhatsAppMessage(invoice);
-                const response = await fetch('http://localhost:3000/api/send-whatsapp', {
+                const response = await fetch(WHATSAPP_BACKEND_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -815,7 +848,8 @@ window.handleInvoiceSubmit = async function(e) {
         document.getElementById('paymentSection').classList.add('hidden');
         selectPaymentStatus(document.querySelector('[data-value="unpaid"]'));
         renderProductsInputs();
-        await generateInvoiceNumber();
+        setInvoiceDateTimeNow();   // ✅ إعادة ضبط الوقت الحالي تلقائياً دون تحديث الصفحة
+        previewInvoiceNumber();
     } catch (err) {
         console.error(err);
         showToast('حدث خطأ أثناء الحفظ', 'error');
@@ -863,7 +897,7 @@ window.showInvoiceDetail = function(id) {
     document.getElementById('detailModal').classList.add('active');
 };
 
-// ========== مشاركة الفاتورة (يدوي) ==========
+// ========== ✅ مشاركة الفاتورة عبر واتساب (يدوي) - يفتح أي تطبيق واتساب مثبت مباشرة ==========
 window.shareInvoice = function(id) {
     const inv = invoices.find(i => i.id === id);
     if (!inv) return;
@@ -872,9 +906,33 @@ window.shareInvoice = function(id) {
     if (!customerData || !customerData.phone) { showToast('لا يوجد رقم هاتف لهذا الزبون', 'error'); return; }
 
     const message = buildWhatsAppMessage(inv);
-    const waUrl = `https://wa.me/${customerData.phone}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, '_blank');
+    openWhatsAppChat(customerData.phone, message);
 };
+
+// رابط wa.me على أندرويد يرتبط حصرياً بحزمة واتساب الرسمي عبر intent-filter صارم؛
+// إن لم تكن مثبتة يحوّل النظام المستخدم لمتجر Google Play تلقائياً حتى لو كان لديه واتساب بيزنس مثلاً.
+// أما مخطط whatsapp://send فيسجّله كل من واتساب وواتساب بيزنس (وأغلب النسخ المعدّلة)، فيفتح أياً منهما مباشرة.
+function openWhatsAppChat(phone, message) {
+    const cleanPhone = phone.replace(/[^0-9]/g, '');
+    const encoded = encodeURIComponent(message);
+    const appUrl = `whatsapp://send?phone=${cleanPhone}&text=${encoded}`;
+    const webUrl = `https://wa.me/${cleanPhone}?text=${encoded}`;
+
+    let switchedAway = false;
+    const onBlur = () => { switchedAway = true; };
+    window.addEventListener('blur', onBlur, { once: true });
+
+    window.location.href = appUrl;
+
+    // إذا لم يُفتح أي تطبيق واتساب خلال 1.2 ثانية (لا يوجد تطبيق يدعم المخطط)
+    // نلجأ إلى رابط wa.me كحل بديل أخير فقط
+    setTimeout(() => {
+        window.removeEventListener('blur', onBlur);
+        if (!switchedAway) {
+            window.open(webUrl, '_blank');
+        }
+    }, 1200);
+}
 
 // ========== حذف الفاتورة مع إرجاع المعاملة ==========
 window.deleteInvoice = async function(id) {
