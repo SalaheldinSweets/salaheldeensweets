@@ -1,1 +1,382 @@
-.
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>حسابات السعادة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh}
+.app-container{max-width:480px;margin:0 auto;background:#f8fafc;min-height:100vh;box-shadow:0 0 50px rgba(0,0,0,.2)}
+.btn-press:active{transform:scale(.95);transition:transform .1s}
+.hidden{display:none!important}
+.formatted-input{font-weight:700}
+.warning-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:#ef4444;color:#fff;padding:14px 22px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.2);z-index:100;transition:transform .3s;font-weight:600;text-align:center;min-width:280px}
+.warning-toast.show{transform:translateX(-50%) translateY(0)}
+.warning-toast.ok{background:#10b981}
+.qbtn{border:2px solid #e2e8f0;border-radius:12px;padding:10px 0;font-weight:800;font-size:1.15rem;background:#fff;color:#334155}
+.qbtn:active{transform:scale(.93)}
+.qbtn.on{border-color:#f59e0b;background:#fffbeb;color:#b45309}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+<base target="_self">
+</head>
+<body>
+<div id="warningToast" class="warning-toast"></div>
+
+<div class="app-container">
+  <!-- الهيدر -->
+  <header class="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-4 shadow-lg">
+    <div class="flex justify-between items-center">
+      <button onclick="toggleSidebar()" class="btn-press p-2 rounded-lg hover:bg-slate-700"><span class="text-2xl">☰</span></button>
+      <h1 class="text-lg font-bold">حسابات السعادة</h1>
+      <button onclick="logout()" class="p-2 rounded-lg hover:bg-slate-700 text-sm">خروج</button>
+    </div>
+  </header>
+
+  <!-- القائمة الجانبية -->
+  <div id="sidebar" class="fixed inset-0 bg-black/50 hidden z-50" onclick="toggleSidebar()">
+    <div class="absolute right-0 top-0 h-full w-72 bg-white shadow-2xl transform transition-transform translate-x-full overflow-y-auto" id="sidebarContent" onclick="event.stopPropagation()">
+      <div class="p-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex justify-between items-center">
+        <h2 class="font-bold text-lg">القائمة</h2>
+        <button onclick="toggleSidebar()" class="text-2xl">&times;</button>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="index.html" class="block p-3 rounded-xl bg-emerald-50 text-emerald-700 font-semibold">💵 البيع</a>
+        <a href="sales-log.html" class="block p-3 rounded-xl hover:bg-emerald-50 text-emerald-700">🧾 سجل البيع</a>
+        <a href="expenses.html" class="block p-3 rounded-xl hover:bg-red-50 text-red-700">➖ المصروفات</a>
+        <a href="credit.html" class="block p-3 rounded-xl hover:bg-amber-50 text-amber-700">📝 مبيعات آجلة</a>
+        <a href="transfer.html" class="block p-3 rounded-xl hover:bg-slate-100 text-slate-700">⇄ تبديل</a>
+        <a href="debts.html" class="block p-3 rounded-xl hover:bg-amber-50 text-amber-700">📝 الديون</a>
+        <a href="external.html" class="block p-3 rounded-xl hover:bg-orange-50 text-orange-700">🏦 الصندوق الجانبي</a>
+        <a href="reports.html" class="block p-3 rounded-xl hover:bg-blue-50 text-blue-700">📊 التقارير</a>
+        <a href="records.html" class="block p-3 rounded-xl hover:bg-amber-50 text-amber-700">📚 السجلات</a>
+        <a href="shift.html" class="block p-3 rounded-xl hover:bg-purple-50 text-purple-700">🧮 تصفية الوردية</a>
+        <a href="fatwra.html" class="block p-3 rounded-xl hover:bg-purple-50 text-purple-700">🗒️ الفواتير</a>
+        <a href="control.html" class="block p-3 rounded-xl hover:bg-purple-50 text-purple-700">⚙️ التحكم</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة البيع -->
+  <main class="p-4 space-y-3 pb-28">
+
+    <!-- المبلغ الإجمالي -->
+    <div class="bg-white rounded-2xl p-4 shadow-md">
+      <label class="block text-sm text-slate-600 mb-1">المبلغ الإجمالي</label>
+      <input type="text" id="totalAmount" inputmode="numeric" autocomplete="off" placeholder="0"
+        class="formatted-input w-full border-2 border-slate-200 rounded-xl p-3 text-3xl text-center focus:border-emerald-500 focus:outline-none"
+        oninput="onTotal(this)">
+    </div>
+
+    <!-- طريقة الدفع -->
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" id="payCash" class="btn-press border-2 border-emerald-500 bg-emerald-50 rounded-xl p-3 text-center" onclick="setPay('كاش')">
+        <span class="text-2xl">💵</span><div class="font-bold text-emerald-700">كاش</div>
+      </button>
+      <button type="button" id="payBank" class="btn-press border-2 border-slate-200 bg-white rounded-xl p-3 text-center" onclick="setPay('بنكك')">
+        <span class="text-2xl">💳</span><div class="font-bold text-slate-600">بنكك</div>
+      </button>
+    </div>
+    <div id="bankBox" class="hidden bg-blue-50 border-2 border-blue-300 rounded-xl p-3">
+      <label class="block text-sm text-blue-700 mb-1 font-bold">رقم العملية (4 أرقام)</label>
+      <input type="text" id="bankRef" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"
+        class="formatted-input w-full border-2 border-blue-200 rounded-xl p-2 text-2xl text-center tracking-widest focus:border-blue-500 focus:outline-none"
+        oninput="this.value=this.value.replace(/\D/g,'');refresh()">
+    </div>
+
+    <!-- الأقسام -->
+    <div id="depts" class="space-y-3"></div>
+
+    <!-- حالة المراجعة -->
+    <div id="status" class="rounded-xl p-3 text-center font-bold text-sm bg-slate-100 text-slate-500">اكتب المبلغ الإجمالي</div>
+  </main>
+
+  <!-- زر التأكيد -->
+  <div class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto p-3 bg-white border-t border-slate-200">
+    <button id="confirmBtn" disabled onclick="confirmSale()" class="w-full bg-emerald-500 text-white rounded-xl p-4 font-bold text-lg btn-press shadow-lg disabled:opacity-40 disabled:shadow-none">
+      ✅ تأكيد البيع
+    </button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getDatabase, ref, set, push, update, get, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDXnCq-6YYU8QwVdOzN9d1EfyOTWzqWBvs",
+  authDomain: "salahsweetmanage.firebaseapp.com",
+  databaseURL: "https://salahsweetmanage-default-rtdb.firebaseio.com",
+  projectId: "salahsweetmanage",
+  storageBucket: "salahsweetmanage.firebasestorage.app",
+  messagingSenderId: "126049780562",
+  appId: "1:126049780562:web:147daa036e56273263308b",
+  measurementId: "G-E7FLGBQ397"
+});
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+/* ========== الأقسام ========== */
+// unit: kg = بالكيلو (ربع/نصف/كيلو) ، pc = بالقطعة
+const DEPTS = [
+  { id:'basta',   name:'بسطة',   icon:'🍰', unit:'kg' },
+  { id:'biscuit', name:'بسكويت', icon:'🍪', unit:'kg' },
+  { id:'bouza',   name:'بوظة',   icon:'🍦', unit:'pc' }
+];
+const S = {};           // حالة كل قسم
+DEPTS.forEach(d => S[d.id] = { q:0, byAmt:false, amt:0, touched:false });
+let payment = 'كاش';
+let busy = false;
+
+const $ = id => document.getElementById(id);
+const fmt = n => (parseInt(n) || 0).toLocaleString('en-US');
+const num = v => parseInt(String(v).replace(/[^\d]/g, '')) || 0;
+
+function qtyText(d, q) {
+  if (d.unit === 'pc') return q ? q + ' قطعة' : '';
+  const w = Math.floor(q / 4), f = ['', '¼', '½', '¾'][q % 4];
+  return q ? (w ? w : '') + f + ' كيلو' : '';
+}
+
+function toast(msg, ok) {
+  const t = $('warningToast');
+  t.textContent = msg;
+  t.classList.toggle('ok', !!ok);
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ========== بناء بطاقات الأقسام ========== */
+function build() {
+  $('depts').innerHTML = DEPTS.map(d => {
+    const steps = d.unit === 'kg'
+      ? [['¼',1],['½',2],['1',4]]
+      : [['+1',1],['+2',2],['+5',5]];
+    return `
+    <div id="card-${d.id}" class="bg-white rounded-2xl p-3 shadow-md border-2 border-transparent">
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-bold text-slate-700 text-lg">${d.icon} ${d.name}</div>
+        <div id="qt-${d.id}" class="font-extrabold text-amber-600 text-lg"></div>
+      </div>
+      <div class="grid grid-cols-5 gap-2 mb-2">
+        ${steps.map(s => `<button type="button" class="qbtn" onclick="addQ('${d.id}',${s[1]})">${s[0]}</button>`).join('')}
+        <button type="button" id="by-${d.id}" class="qbtn text-sm" onclick="toggleBy('${d.id}')">بالمبلغ</button>
+        <button type="button" class="qbtn text-red-500" onclick="clearD('${d.id}')">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="amt-${d.id}" inputmode="numeric" autocomplete="off" placeholder="مبلغ ${d.name}"
+          class="formatted-input flex-1 min-w-0 border-2 border-slate-200 rounded-xl p-2 text-lg text-center focus:border-amber-500 focus:outline-none"
+          oninput="onAmt('${d.id}',this)">
+        <button type="button" class="btn-press px-4 rounded-xl bg-slate-800 text-white text-sm font-bold" onclick="fillRest('${d.id}')">الباقي</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ========== التفاعل ========== */
+window.onTotal = el => {
+  el.value = el.value.replace(/[^\d]/g, '');
+  el.value = el.value ? fmt(el.value) : '';
+  refresh();
+};
+window.onAmt = (id, el) => {
+  el.value = el.value.replace(/[^\d]/g, '');
+  el.value = el.value ? fmt(el.value) : '';
+  S[id].amt = num(el.value);
+  S[id].touched = true;
+  refresh();
+};
+window.addQ = (id, n) => { S[id].q += n; S[id].byAmt = false; refresh(); };
+window.toggleBy = id => { S[id].byAmt = !S[id].byAmt; if (S[id].byAmt) S[id].q = 0; refresh(); };
+window.clearD = id => {
+  S[id] = { q:0, byAmt:false, amt:0, touched:false };
+  $('amt-' + id).value = '';
+  refresh();
+};
+window.fillRest = id => {
+  const total = num($('totalAmount').value);
+  let others = 0;
+  DEPTS.forEach(d => { if (d.id !== id) others += S[d.id].amt; });
+  S[id].amt = Math.max(0, total - others);
+  S[id].touched = true;
+  $('amt-' + id).value = S[id].amt ? fmt(S[id].amt) : '';
+  refresh();
+};
+window.setPay = p => {
+  payment = p;
+  const bank = p === 'بنكك';
+  $('payCash').className = 'btn-press border-2 rounded-xl p-3 text-center ' + (bank ? 'border-slate-200 bg-white' : 'border-emerald-500 bg-emerald-50');
+  $('payBank').className = 'btn-press border-2 rounded-xl p-3 text-center ' + (bank ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white');
+  $('payCash').querySelector('div').className = 'font-bold ' + (bank ? 'text-slate-600' : 'text-emerald-700');
+  $('payBank').querySelector('div').className = 'font-bold ' + (bank ? 'text-blue-700' : 'text-slate-600');
+  $('bankBox').classList.toggle('hidden', !bank);
+  if (bank) $('bankRef').focus();
+  refresh();
+};
+
+/* ========== المراجعة الفورية ========== */
+let valid = false;
+function refresh() {
+  const total = num($('totalAmount').value);
+  const active = DEPTS.filter(d => S[d.id].q > 0 || S[d.id].byAmt || S[d.id].amt > 0);
+
+  // قسم واحد فقط: المبلغ كله له تلقائياً
+  const qActive = DEPTS.filter(d => S[d.id].q > 0 || S[d.id].byAmt);
+  if (qActive.length === 1 && !S[qActive[0].id].touched && !DEPTS.some(d => d.id !== qActive[0].id && S[d.id].amt > 0)) {
+    S[qActive[0].id].amt = total;
+    $('amt-' + qActive[0].id).value = total ? fmt(total) : '';
+  }
+
+  let sum = 0;
+  DEPTS.forEach(d => {
+    const s = S[d.id];
+    sum += s.amt;
+    $('qt-' + d.id).textContent = s.byAmt ? 'بالمبلغ' : qtyText(d, s.q);
+    $('by-' + d.id).classList.toggle('on', s.byAmt);
+    $('card-' + d.id).style.borderColor = (s.q > 0 || s.byAmt || s.amt > 0) ? '#f59e0b' : 'transparent';
+  });
+
+  const diff = total - sum;
+  const st = $('status');
+  let msg = '', cls = '';
+  valid = false;
+
+  const bankOk = payment !== 'بنكك' || /^\d{4}$/.test($('bankRef').value);
+  const incomplete = DEPTS.find(d => {
+    const s = S[d.id];
+    return (s.amt > 0 || s.q > 0 || s.byAmt) && (s.amt <= 0 || (s.q <= 0 && !s.byAmt));
+  });
+
+  if (!total) { msg = 'اكتب المبلغ الإجمالي'; cls = 'bg-slate-100 text-slate-500'; }
+  else if (!active.length) { msg = 'اختر القسم والكمية'; cls = 'bg-slate-100 text-slate-500'; }
+  else if (sum > total) { msg = `❌ المبلغ زاد بمقدار ${fmt(sum - total)}`; cls = 'bg-red-100 text-red-700 shake'; }
+  else if (diff > 0) { msg = `متبقي ${fmt(diff)} لم يُوزع على الأقسام`; cls = 'bg-amber-100 text-amber-700'; }
+  else if (incomplete) { msg = `حدد الكمية والمبلغ لـ ${incomplete.name}`; cls = 'bg-amber-100 text-amber-700'; }
+  else if (!bankOk) { msg = '💳 أدخل رقم العملية (4 أرقام)'; cls = 'bg-blue-100 text-blue-700'; }
+  else { msg = '✓ المبلغ مطابق — جاهز للتأكيد'; cls = 'bg-emerald-100 text-emerald-700'; valid = true; }
+
+  st.className = 'rounded-xl p-3 text-center font-bold text-sm ' + cls;
+  st.textContent = msg;
+  $('confirmBtn').disabled = !valid || busy;
+}
+
+/* ========== التسجيل ========== */
+function getTodayKey() {
+  const n = new Date();
+  if (n.getHours() < 6) n.setDate(n.getDate() - 1);
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+}
+
+async function nextOpNumber() {
+  try {
+    const r = await runTransaction(ref(db, 'system/operationCounter'), c => (c || 0) + 1);
+    return String(r.snapshot.val()).padStart(5, '0');
+  } catch (e) {
+    return String(Date.now() % 100000).padStart(5, '0');
+  }
+}
+
+window.confirmSale = async () => {
+  if (busy) return;
+  refresh();
+  if (!valid) return;
+  busy = true;
+  $('confirmBtn').disabled = true;
+
+  try {
+    const total = num($('totalAmount').value);
+    const bankRef = payment === 'بنكك' ? $('bankRef').value : null;
+    const items = DEPTS.filter(d => S[d.id].amt > 0).map(d => ({
+      dept: d.name,
+      unit: d.unit,
+      qty: S[d.id].byAmt ? null : (d.unit === 'kg' ? S[d.id].q / 4 : S[d.id].q),
+      byAmount: S[d.id].byAmt,
+      amount: S[d.id].amt
+    }));
+    const summary = items.map(i => {
+      const d = DEPTS.find(x => x.name === i.dept);
+      return i.byAmount ? `${i.dept} ${fmt(i.amount)}` : `${i.dept} ${qtyText(d, S[d.id].q)}`;
+    }).join(' + ');
+
+    const timestamp = Date.now();
+    const operationNumber = await nextOpNumber();
+    const uid = timestamp.toString(36).toUpperCase().slice(-6);
+
+    // الرصيد (عملية ذرّية)
+    await runTransaction(ref(db, 'balances/' + (payment === 'كاش' ? 'cash' : 'bank')), c => (c || 0) + total);
+
+    // إحصائيات اليوم
+    await runTransaction(ref(db, 'stats/today'), c => {
+      c = c || { sales: 0, shopExpenses: 0, personalExpenses: 0 };
+      c.sales = (c.sales || 0) + total;
+      c.lastUpdate = timestamp;
+      return c;
+    });
+
+    // سجل البيع
+    await push(ref(db, 'transactions'), {
+      type: 'sales',
+      title: `مبيعات (${payment}) - ${summary}`,
+      amount: total,
+      timestamp,
+      uid,
+      operationNumber,
+      payment,
+      bankRef: bankRef || null,
+      dept: items.map(i => i.dept).join(' + '),
+      items,
+      date: getTodayKey(),
+      isOldDate: false
+    });
+
+    await set(ref(db, 'lastTransaction'), { time: timestamp, type: 'sales', amount: total, name: summary });
+
+    toast(`✅ تم تسجيل البيع #${operationNumber}`, true);
+    resetAll();
+  } catch (e) {
+    console.error(e);
+    toast('⚠️ فشل التسجيل، حاول مرة أخرى');
+  } finally {
+    busy = false;
+    refresh();
+  }
+};
+
+function resetAll() {
+  DEPTS.forEach(d => { S[d.id] = { q:0, byAmt:false, amt:0, touched:false }; $('amt-' + d.id).value = ''; });
+  $('totalAmount').value = '';
+  $('bankRef').value = '';
+  setPay('كاش');
+  $('totalAmount').focus();
+}
+
+/* ========== القائمة والخروج ========== */
+window.toggleSidebar = () => {
+  const sb = $('sidebar'), c = $('sidebarContent');
+  if (sb.classList.contains('hidden')) {
+    sb.classList.remove('hidden');
+    setTimeout(() => c.classList.remove('translate-x-full'), 10);
+  } else {
+    c.classList.add('translate-x-full');
+    setTimeout(() => sb.classList.add('hidden'), 300);
+  }
+};
+window.logout = async () => {
+  try { await signOut(auth); window.location.href = 'login.html'; } catch (e) { console.error(e); }
+};
+
+/* ========== المصادقة ========== */
+onAuthStateChanged(auth, user => {
+  if (!user) { window.location.href = 'login.html'; return; }
+  if (!user.emailVerified) { alert('⚠️ يرجى توثيق حسابك أولاً من بريدك الإلكتروني'); signOut(auth); return; }
+  build();
+  refresh();
+});
+</script>
+</body>
+</html>
