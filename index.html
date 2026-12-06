@@ -129,7 +129,7 @@ const DEPTS = [
   { id:'bouza',   name:'بوظة',   icon:'🍦', unit:'pc' }
 ];
 const S = {};           // حالة كل قسم
-DEPTS.forEach(d => S[d.id] = { q:0, byAmt:false, amt:0, touched:false });
+DEPTS.forEach(d => S[d.id] = { q:0, amt:0, touched:false });
 let payment = 'كاش';
 let busy = false;
 
@@ -152,30 +152,23 @@ function toast(msg, ok) {
 }
 
 /* ========== بناء بطاقات الأقسام ========== */
+const CHIPS = {
+  kg: [['¼',1],['½',2],['¾',3],['1',4],['1½',6],['2',8]],
+  pc: [['1',1],['2',2],['3',3],['4',4],['5',5],['6',6]]
+};
 function build() {
-  $('depts').innerHTML = DEPTS.map(d => {
-    const steps = d.unit === 'kg'
-      ? [['¼',1],['½',2],['1',4]]
-      : [['+1',1],['+2',2],['+5',5]];
-    return `
+  $('depts').innerHTML = DEPTS.map(d => `
     <div id="card-${d.id}" class="bg-white rounded-2xl p-3 shadow-md border-2 border-transparent">
-      <div class="flex items-center justify-between mb-2">
-        <div class="font-bold text-slate-700 text-lg">${d.icon} ${d.name}</div>
-        <div id="qt-${d.id}" class="font-extrabold text-amber-600 text-lg"></div>
-      </div>
-      <div class="grid grid-cols-5 gap-2 mb-2">
-        ${steps.map(s => `<button type="button" class="qbtn" onclick="addQ('${d.id}',${s[1]})">${s[0]}</button>`).join('')}
-        <button type="button" id="by-${d.id}" class="qbtn text-sm" onclick="toggleBy('${d.id}')">بالمبلغ</button>
-        <button type="button" class="qbtn text-red-500" onclick="clearD('${d.id}')">✕</button>
-      </div>
-      <div class="flex gap-2">
-        <input type="text" id="amt-${d.id}" inputmode="numeric" autocomplete="off" placeholder="مبلغ ${d.name}"
-          class="formatted-input flex-1 min-w-0 border-2 border-slate-200 rounded-xl p-2 text-lg text-center focus:border-amber-500 focus:outline-none"
+      <div class="flex items-center gap-2 mb-2">
+        <div class="font-bold text-slate-700 text-lg flex-1">${d.icon} ${d.name}</div>
+        <input type="text" id="amt-${d.id}" inputmode="numeric" autocomplete="off" placeholder="المبلغ"
+          class="formatted-input w-36 border-2 border-slate-200 rounded-xl p-2 text-lg text-center focus:border-amber-500 focus:outline-none"
           oninput="onAmt('${d.id}',this)">
-        <button type="button" class="btn-press px-4 rounded-xl bg-slate-800 text-white text-sm font-bold" onclick="fillRest('${d.id}')">الباقي</button>
       </div>
-    </div>`;
-  }).join('');
+      <div class="grid grid-cols-6 gap-1.5">
+        ${CHIPS[d.unit].map(c => `<button type="button" data-q="${c[1]}" class="qbtn chip-${d.id}" onclick="setQ('${d.id}',${c[1]})">${c[0]}</button>`).join('')}
+      </div>
+    </div>`).join('');
 }
 
 /* ========== التفاعل ========== */
@@ -188,25 +181,10 @@ window.onAmt = (id, el) => {
   el.value = el.value.replace(/[^\d]/g, '');
   el.value = el.value ? fmt(el.value) : '';
   S[id].amt = num(el.value);
-  S[id].touched = true;
+  S[id].touched = S[id].amt > 0;
   refresh();
 };
-window.addQ = (id, n) => { S[id].q += n; S[id].byAmt = false; refresh(); };
-window.toggleBy = id => { S[id].byAmt = !S[id].byAmt; if (S[id].byAmt) S[id].q = 0; refresh(); };
-window.clearD = id => {
-  S[id] = { q:0, byAmt:false, amt:0, touched:false };
-  $('amt-' + id).value = '';
-  refresh();
-};
-window.fillRest = id => {
-  const total = num($('totalAmount').value);
-  let others = 0;
-  DEPTS.forEach(d => { if (d.id !== id) others += S[d.id].amt; });
-  S[id].amt = Math.max(0, total - others);
-  S[id].touched = true;
-  $('amt-' + id).value = S[id].amt ? fmt(S[id].amt) : '';
-  refresh();
-};
+window.setQ = (id, q) => { S[id].q = S[id].q === q ? 0 : q; refresh(); };
 window.setPay = p => {
   payment = p;
   const bank = p === 'بنكك';
@@ -223,42 +201,39 @@ window.setPay = p => {
 let valid = false;
 function refresh() {
   const total = num($('totalAmount').value);
-  const active = DEPTS.filter(d => S[d.id].q > 0 || S[d.id].byAmt || S[d.id].amt > 0);
 
-  // قسم واحد فقط: المبلغ كله له تلقائياً
-  const qActive = DEPTS.filter(d => S[d.id].q > 0 || S[d.id].byAmt);
-  if (qActive.length === 1 && !S[qActive[0].id].touched && !DEPTS.some(d => d.id !== qActive[0].id && S[d.id].amt > 0)) {
-    S[qActive[0].id].amt = total;
-    $('amt-' + qActive[0].id).value = total ? fmt(total) : '';
-  }
+  // الأقسام النشطة: لها كمية أو مبلغ مكتوب
+  const active = DEPTS.filter(d => S[d.id].q > 0 || S[d.id].touched);
+  const typed = active.filter(d => S[d.id].touched);
+  const open = active.filter(d => !S[d.id].touched);
+  const typedSum = typed.reduce((a, d) => a + S[d.id].amt, 0);
+
+  // قسم واحد بلا مبلغ يأخذ الباقي تلقائياً
+  DEPTS.forEach(d => { if (!S[d.id].touched) S[d.id].amt = 0; });
+  if (open.length === 1) S[open[0].id].amt = Math.max(0, total - typedSum);
 
   let sum = 0;
   DEPTS.forEach(d => {
     const s = S[d.id];
     sum += s.amt;
-    $('qt-' + d.id).textContent = s.byAmt ? 'بالمبلغ' : qtyText(d, s.q);
-    $('by-' + d.id).classList.toggle('on', s.byAmt);
-    $('card-' + d.id).style.borderColor = (s.q > 0 || s.byAmt || s.amt > 0) ? '#f59e0b' : 'transparent';
+    if (!s.touched) $('amt-' + d.id).value = s.amt ? fmt(s.amt) : '';
+    document.querySelectorAll('.chip-' + d.id).forEach(b => b.classList.toggle('on', +b.dataset.q === s.q));
+    $('card-' + d.id).style.borderColor = (s.q > 0 || s.touched) ? '#f59e0b' : 'transparent';
   });
 
   const diff = total - sum;
+  const bankOk = payment !== 'بنكك' || /^\d{4}$/.test($('bankRef').value);
   const st = $('status');
-  let msg = '', cls = '';
+  let msg, cls;
   valid = false;
 
-  const bankOk = payment !== 'بنكك' || /^\d{4}$/.test($('bankRef').value);
-  const incomplete = DEPTS.find(d => {
-    const s = S[d.id];
-    return (s.amt > 0 || s.q > 0 || s.byAmt) && (s.amt <= 0 || (s.q <= 0 && !s.byAmt));
-  });
-
   if (!total) { msg = 'اكتب المبلغ الإجمالي'; cls = 'bg-slate-100 text-slate-500'; }
-  else if (!active.length) { msg = 'اختر القسم والكمية'; cls = 'bg-slate-100 text-slate-500'; }
+  else if (!active.length) { msg = 'اختر القسم'; cls = 'bg-slate-100 text-slate-500'; }
   else if (sum > total) { msg = `❌ المبلغ زاد بمقدار ${fmt(sum - total)}`; cls = 'bg-red-100 text-red-700 shake'; }
-  else if (diff > 0) { msg = `متبقي ${fmt(diff)} لم يُوزع على الأقسام`; cls = 'bg-amber-100 text-amber-700'; }
-  else if (incomplete) { msg = `حدد الكمية والمبلغ لـ ${incomplete.name}`; cls = 'bg-amber-100 text-amber-700'; }
+  else if (open.length > 1) { msg = `اكتب مبلغ ${open.slice(0, -1).map(d => d.name).join(' و ')}`; cls = 'bg-amber-100 text-amber-700'; }
+  else if (diff > 0) { msg = `متبقي ${fmt(diff)} — اختر قسماً أو اكتب مبلغه`; cls = 'bg-amber-100 text-amber-700'; }
   else if (!bankOk) { msg = '💳 أدخل رقم العملية (4 أرقام)'; cls = 'bg-blue-100 text-blue-700'; }
-  else { msg = '✓ المبلغ مطابق — جاهز للتأكيد'; cls = 'bg-emerald-100 text-emerald-700'; valid = true; }
+  else { msg = '✓ مطابق — جاهز للتأكيد'; cls = 'bg-emerald-100 text-emerald-700'; valid = true; }
 
   st.className = 'rounded-xl p-3 text-center font-bold text-sm ' + cls;
   st.textContent = msg;
@@ -294,8 +269,8 @@ window.confirmSale = async () => {
     const items = DEPTS.filter(d => S[d.id].amt > 0).map(d => ({
       dept: d.name,
       unit: d.unit,
-      qty: S[d.id].byAmt ? null : (d.unit === 'kg' ? S[d.id].q / 4 : S[d.id].q),
-      byAmount: S[d.id].byAmt,
+      qty: S[d.id].q ? (d.unit === 'kg' ? S[d.id].q / 4 : S[d.id].q) : null,
+      byAmount: !S[d.id].q,
       amount: S[d.id].amt
     }));
     const summary = items.map(i => {
@@ -348,7 +323,7 @@ window.confirmSale = async () => {
 };
 
 function resetAll() {
-  DEPTS.forEach(d => { S[d.id] = { q:0, byAmt:false, amt:0, touched:false }; $('amt-' + d.id).value = ''; });
+  DEPTS.forEach(d => { S[d.id] = { q:0, amt:0, touched:false }; $('amt-' + d.id).value = ''; });
   $('totalAmount').value = '';
   $('bankRef').value = '';
   setPay('كاش');
